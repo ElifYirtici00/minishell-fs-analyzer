@@ -3,6 +3,8 @@
 #include "dir_manager.h"
 #include <dirent.h>
 #include <errno.h>
+#include <inttypes.h>
+#include <sys/types.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -202,10 +204,275 @@ static int run_myls(int argc, char **argv)
     return status;
 }
 
+typedef struct {
+    dev_t device;
+    ino_t inode;
+} InodeKey;
+
+typedef struct {
+    InodeKey *items;
+    size_t count;
+    size_t capacity;
+} InodeList;
+
+typedef struct {
+    InodeList files;
+    InodeList directories;
+    uintmax_t total;
+    size_t file_count;
+    size_t directory_count;
+    size_t errors;
+    int no_dedup;
+} DuState;
+
+/* Return 1 for a new inode, 0 for a known inode, -1 on failure. */
+static int remember_inode(InodeList *list, const struct stat *info)
+{
+    for (size_t i = 0; i < list->count; i++) {
+        if (list->items[i].device == info->st_dev &&
+            list->items[i].inode == info->st_ino)
+            return 0;
+    }
+
+    if (list->count == list->capacity) {
+        if (list->capacity > SIZE_MAX / 2 / sizeof(*list->items)) {
+            errno = EOVERFLOW;
+            return -1;
+        }
+
+        size_t capacity = list->capacity == 0
+                          ? 16 : list->capacity * 2;
+
+        InodeKey *items = realloc(
+            list->items, capacity * sizeof(*items)
+        );
+
+        if (items == NULL)
+            return -1;
+
+        list->items = items;
+        list->capacity = capacity;
+    }
+
+    list->items[list->count++] =
+        (InodeKey){info->st_dev, info->st_ino};
+
+    return 1;
+}
+
+static void du_error(DuState *state,
+                     const char *operation,
+                     const char *path)
+{
+    report_error(operation, path);
+    state->errors++;
+}
+
+static int count_file(DuState *state,
+                      const struct stat *info,
+                      const char *path)
+{
+    state->file_count++;
+
+    if (!state->no_dedup) {
+        int result = remember_inode(&state->files, info);
+
+        if (result < 0) {
+            du_error(state, "mydu: inode allocation", path);
+            return -1;
+        }
+
+        if (result == 0)
+            return 0;
+    }
+
+    if (info->st_size < 0 ||
+        (uintmax_t)info->st_size > UINTMAX_MAX - state->total) {
+        errno = EOVERFLOW;
+        du_error(state, "mydu: size overflow", path);
+        return -1;
+    }
+
+    state->total += (uintmax_t)info->st_size;
+
+    return 0;
+}
+
+static int scan_directory(const char *directory, DuState *state)
+{
+    struct stat info;
+
+    if (lstat(directory, &info) == -1) {
+        du_error(state, "mydu: lstat", directory);
+        return 0;
+    }
+
+    if (!S_ISDIR(info.st_mode)) {
+        errno = ENOTDIR;
+        du_error(state, "mydu: directory required", directory);
+        return 0;
+    }
+
+    /* Directory tracking remains active in both modes. */
+    for (size_t i = 0; i < state->directories.count; i++) {
+        if (state->directories.items[i].device == info.st_dev &&
+            state->directories.items[i].inode == info.st_ino)
+            return 0;
+    }
+
+    DIR *stream = opendir(directory);
+
+    if (stream == NULL) {
+        du_error(state, "mydu: opendir", directory);
+        return 0;
+    }
+
+    NameList children = {0};
+    int fatal = 0;
+
+    if (remember_inode(&state->directories, &info) < 0) {
+        du_error(state, "mydu: inode allocation", directory);
+        fatal = 1;
+    } else {
+        state->directory_count++;
+    }
+
+    while (!fatal) {
+        errno = 0;
+
+        struct dirent *entry = readdir(stream);
+
+        if (entry == NULL) {
+            if (errno != 0)
+                du_error(state, "mydu: readdir", directory);
+
+            break;
+        }
+
+        if (strcmp(entry->d_name, ".") == 0 ||
+            strcmp(entry->d_name, "..") == 0)
+            continue;
+
+        char *path = join_path(directory, entry->d_name);
+
+        if (path == NULL) {
+            du_error(state, "mydu: path allocation", directory);
+            fatal = 1;
+            break;
+        }
+
+        if (lstat(path, &info) == -1) {
+            du_error(state, "mydu: lstat", path);
+        } else if (S_ISREG(info.st_mode)) {
+            if (count_file(state, &info, path) < 0)
+                fatal = 1;
+        } else if (S_ISDIR(info.st_mode)) {
+            if (add_name(&children, path) < 0) {
+                du_error(state, "mydu: path allocation", path);
+                fatal = 1;
+            }
+        }
+
+        /* Symbolic links and special files are ignored. */
+        free(path);
+    }
+
+    /* Close the current stream before recursive descent. */
+    if (closedir(stream) == -1) {
+        du_error(state, "mydu: closedir", directory);
+        fatal = 1;
+    }
+
+    for (size_t i = 0; !fatal && i < children.count; i++) {
+        if (scan_directory(children.items[i], state) < 0)
+            fatal = 1;
+    }
+
+    free_names(&children);
+
+    return fatal ? -1 : 0;
+}
+
+static int run_mydu(int argc, char **argv)
+{
+    DuState state = {0};
+
+    const char *directory = ".";
+    int index = 1;
+
+    if (index < argc && strcmp(argv[index], "-n") == 0) {
+        state.no_dedup = 1;
+        index++;
+    }
+
+    if (index < argc) {
+        if (argv[index][0] == '-') {
+            fprintf(stderr, "Usage: mydu [-n] [directory]\n");
+            return 1;
+        }
+
+        directory = argv[index++];
+    }
+
+    if (index != argc) {
+        fprintf(stderr, "Usage: mydu [-n] [directory]\n");
+        return 1;
+    }
+
+    char *root = strdup(directory);
+
+    if (root == NULL) {
+        report_error("mydu: allocation", directory);
+        return 1;
+    }
+
+    /* Strip trailing slashes before checking the root. */
+    size_t length = strlen(root);
+
+    while (length > 1 && root[length - 1] == '/')
+        root[--length] = '\0';
+
+    int status = scan_directory(root, &state);
+
+    const char *unit =
+        state.total >= 1048576 ? "MiB" : "KiB";
+
+    double divisor =
+        state.total >= 1048576 ? 1048576.0 : 1024.0;
+
+    printf("Total: %" PRIuMAX " bytes (%.2f %s)\n",
+           state.total,
+           (double)state.total / divisor,
+           unit);
+
+    printf("Files: %zu\n", state.file_count);
+    printf("Directories: %zu\n", state.directory_count);
+    printf("Errors: %zu\n", state.errors);
+
+    if (state.errors != 0 || status < 0)
+        printf("Result: incomplete\n");
+
+    free(root);
+    free(state.files.items);
+    free(state.directories.items);
+
+    if (fflush(stdout) == EOF || ferror(stdout)) {
+        report_error("mydu: output", directory);
+        return 1;
+    }
+
+    return state.errors != 0 || status < 0 ? 1 : 0;
+}
+
 int directory_run(int argc, char **argv)
 {
-    if (argc > 0 && strcmp(argv[0], "myls") == 0)
-        return run_myls(argc, argv);
+    if (argc > 0) {
+        if (strcmp(argv[0], "myls") == 0)
+            return run_myls(argc, argv);
+
+        if (strcmp(argv[0], "mydu") == 0)
+            return run_mydu(argc, argv);
+    }
 
     fprintf(stderr, "Unknown directory command\n");
 
