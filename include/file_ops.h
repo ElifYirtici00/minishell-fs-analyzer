@@ -1,88 +1,65 @@
 /*
- * file_ops.h – File and Link Operations + I/O Buffering Benchmark
+ * file_ops.h - File and Link Operations + I/O Buffering Benchmark
  *
- * Section 4.5 – File and Link Operations
- * Section 4.6 – I/O Buffering Benchmark Tool
+ * Section 4.5 - File and Link Operations
+ * Section 4.6 - I/O Buffering Benchmark Tool
  *
- * All six mandatory commands:
- *   mylink, mysymlink, myreadlink, mychmod, myumask, myunlink
+ * Public integration entry point:
+ *   int file_operations_run(int argc, char **argv);
  *
- * Four mandatory copy methods:
- *   1. Byte-level  : read() / write()   (no user-space buffer)
- *   2. Buffered SC : read() / write()   (user-space buffer, variable size)
- *   3. Char stdio  : fgetc() / fputc()
- *   4. Block stdio : fread() / fwrite()  (variable block size)
+ * Mandatory commands:
+ *   mylink <source> <target>
+ *   mysymlink <target> <link_name>
+ *   myreadlink <link_name>
+ *   mychmod <mode> <file>
+ *   myumask <mask>
+ *   myunlink <file>
+ *   mycat_bench <source> <target>
  *
- * Buffer sizes tested: 128 B, 1 KiB, 8 KiB, 64 KiB
- * Source file size   : at least 20 MiB
- * Repetitions        : 3 (for real/user/sys time averaging)
+ * Parent-process compatibility:
+ *   Commands dispatched via file_operations_run() execute in the calling
+ *   process without forking. In particular, myumask modifies the calling
+ *   process's file mode creation mask directly, so the mini-shell must
+ *   invoke file_operations_run() in the parent process (as a built-in).
  */
 
 #ifndef FILE_OPS_H
 #define FILE_OPS_H
 
-#include <sys/types.h>
+#include <stddef.h>
 #include <sys/stat.h>
+#include <sys/types.h>
 
-/* ───────────────────────────────────────────────
- * Section 4.5 – File and Link Operations
- * ─────────────────────────────────────────────── */
+/* ---------------------------------------------------------------------------
+ * Mini-Shell Integration Entry Point
+ * --------------------------------------------------------------------------- */
 
 /*
- * mylink <existing> <new>
- *   POSIX: link(2)
- *   Creates a hard link named <new> pointing to <existing>.
- *   Returns 0 on success, -1 on error (errno set).
+ * file_operations_run()
+ *   Dispatches a parsed command (argv[0]..argv[argc-1]) belonging to the
+ *   File Operations or Benchmark module.
+ *
+ *   Returns:
+ *     0  on command success
+ *    -1  on invalid arguments, validation error, or system/library failure
+ *     1  if argv[0] is not a recognized command in this module
  */
+int file_operations_run(int argc, char **argv);
+
+/* ---------------------------------------------------------------------------
+ * Section 4.5 - File and Link Operations
+ * --------------------------------------------------------------------------- */
+
 int cmd_mylink(int argc, char *argv[]);
-
-/*
- * mysymlink <target> <linkname>
- *   POSIX: symlink(2)
- *   Creates a symbolic link <linkname> -> <target>.
- *   Returns 0 on success, -1 on error.
- */
 int cmd_mysymlink(int argc, char *argv[]);
-
-/*
- * myreadlink <linkname>
- *   POSIX: readlink(2)
- *   Reads and prints the target of the symbolic link <linkname>.
- *   Returns 0 on success, -1 on error.
- */
 int cmd_myreadlink(int argc, char *argv[]);
-
-/*
- * mychmod <octal_mode> <file>
- *   POSIX: chmod(2)
- *   Changes the permission bits of <file> to the given octal mode.
- *   Returns 0 on success, -1 on error.
- */
 int cmd_mychmod(int argc, char *argv[]);
-
-/*
- * myumask [octal_mask]
- *   POSIX: umask(2)
- *   With no argument: prints the current process umask (octal).
- *   With argument   : sets the process umask to the given octal value.
- *   Returns 0 always.
- */
 int cmd_myumask(int argc, char *argv[]);
-
-/*
- * myunlink <file>
- *   POSIX: unlink(2)
- *   Removes the directory entry for <file>.
- *   Demo test: opens the file first with open(2), calls unlink(2),
- *   then verifies the file descriptor is still readable (continued
- *   access through an open fd after unlink).
- *   Returns 0 on success, -1 on error.
- */
 int cmd_myunlink(int argc, char *argv[]);
 
-/* ───────────────────────────────────────────────
- * Section 4.6 – I/O Buffering Benchmark Tool
- * ─────────────────────────────────────────────── */
+/* ---------------------------------------------------------------------------
+ * Section 4.6 - I/O Buffering Benchmark Tool
+ * --------------------------------------------------------------------------- */
 
 /* Supported buffer/block sizes (bytes) */
 #define BENCH_BUF_128     128
@@ -91,33 +68,18 @@ int cmd_myunlink(int argc, char *argv[]);
 #define BENCH_BUF_64K     (64 * 1024)
 
 /* Minimum source file size for benchmark (20 MiB) */
-#define BENCH_MIN_SRC_SZ  (20 * 1024 * 1024)
+#define BENCH_MIN_SRC_SZ  (20UL * 1024UL * 1024UL)
 
 /* Number of repetitions for each measurement */
 #define BENCH_REPS        3
 
-/*
- * Copy method identifiers
- *   COPY_BYTE_SC  – read()/write() one byte at a time (syscall per byte)
- *   COPY_BUF_SC   – read()/write() with a user-space buffer (variable size)
- *   COPY_CHAR_STD – fgetc()/fputc()  (char-level stdio buffering)
- *   COPY_BLOCK_STD – fread()/fwrite() (block-level stdio buffering)
- */
 typedef enum {
-    COPY_BYTE_SC   = 0,
-    COPY_BUF_SC    = 1,
-    COPY_CHAR_STD  = 2,
-    COPY_BLOCK_STD = 3
+    COPY_BYTE_SC   = 0, /* Method A: read(fd, &c, 1) / write(fd, &c, 1) */
+    COPY_BUF_SC    = 1, /* Method B: read() / write() with buffer */
+    COPY_CHAR_STD  = 2, /* Method C: fgetc() / fputc() (int variable) */
+    COPY_BLOCK_STD = 3  /* Method D: fread() / fwrite() with buffer */
 } copy_method_t;
 
-/*
- * bench_result_t – timing and verification data for one run
- *   real_sec  – wall-clock elapsed time (clock_gettime CLOCK_MONOTONIC)
- *   user_sec  – user CPU time  (getrusage)
- *   sys_sec   – kernel CPU time (getrusage)
- *   bytes_out – bytes written to destination (for content verification)
- *   ok        – 1 if destination matches source byte-for-byte
- */
 typedef struct {
     double real_sec;
     double user_sec;
@@ -128,16 +90,10 @@ typedef struct {
 
 /*
  * bench_copy()
- *   Copies <src> to <dst> using the specified <method> and <buf_size>.
- *   <dst> is (re)created before every call; caller must remove it afterwards.
- *   Populates *result.
- *   Returns 0 on success, -1 on error (errno set).
- *
- *   Error handling contract:
- *     – Short reads  : loop until full buffer or EOF.
- *     – Short writes : loop until all bytes written; abort on error.
- *     – stdio errors : checked with ferror() after each operation.
- *     – Resources    : all fds/FILE* closed in every exit path.
+ *   Copies <src> to <dst> using <method> and <buf_size>.
+ *   Rejects source/destination collisions (same inode/device via stat(),
+ *   including hard links and symbolic links) before opening/truncating <dst>.
+ *   Returns 0 on success, -1 on error.
  */
 int bench_copy(const char *src, const char *dst,
                copy_method_t method, size_t buf_size,
@@ -145,45 +101,34 @@ int bench_copy(const char *src, const char *dst,
 
 /*
  * bench_run_all()
- *   Runs the full benchmark matrix:
- *     – All four copy methods
- *     – Buffer sizes: 128 B, 1 KiB, 8 KiB, 64 KiB
- *       (byte-SC uses buf_size=1 always; char-stdio ignores buf_size)
- *     – BENCH_REPS repetitions, averages real/user/sys times
- *   Prints a formatted table to stdout.
- *   Experiment E4: compares method performance across buffer sizes.
- *   Hypotheses RQ4, H1, H2:
- *     RQ4 – Does buffering reduce system-call overhead?
- *     H1  – Buffered methods outperform byte-level read/write.
- *     H2  – Block stdio (fread/fwrite) ≈ buffered syscall at equal buf_size.
- *
- *   <src> must be a regular file of at least BENCH_MIN_SRC_SZ bytes.
+ *   Runs all four copy methods across required buffer sizes (128 B, 1 KiB,
+ *   8 KiB, 64 KiB) with BENCH_REPS repetitions each, writing to separate target
+ *   files derived from <target_prefix> and recreating targets before each run.
  *   Returns 0 on success, -1 on error.
  */
-int bench_run_all(const char *src);
+int bench_run_all(const char *src, const char *target_prefix);
 
 /*
  * bench_create_src()
- *   Creates (or overwrites) a source file of exactly <size> bytes filled
- *   with pseudo-random data.  Used to prepare benchmark test data.
+ *   Helper for test/experiment setup: creates a file of <size> bytes filled
+ *   with deterministic pseudo-random data.
  *   Returns 0 on success, -1 on error.
  */
 int bench_create_src(const char *path, size_t size);
 
 /*
  * bench_verify()
- *   Compares <src> and <dst> byte-for-byte.
+ *   Verifies that <src> and <dst> have identical size and byte-for-byte content.
  *   Returns 1 if identical, 0 if different, -1 on I/O error.
  */
 int bench_verify(const char *src, const char *dst);
 
 /*
- * cmd_mybench – mini-shell command entry point
- *   Usage: mybench <src_file>
- *   If <src_file> does not exist or is smaller than BENCH_MIN_SRC_SZ,
- *   it is created/extended with bench_create_src().
- *   Then runs bench_run_all(<src_file>).
+ * cmd_mycat_bench()
+ *   Usage: mycat_bench <source> <target>
+ *   Validates that <source> exists, is a regular file, and is >= 20 MiB,
+ *   prevents source/target collisions, and executes bench_run_all().
  */
-int cmd_mybench(int argc, char *argv[]);
+int cmd_mycat_bench(int argc, char *argv[]);
 
 #endif /* FILE_OPS_H */
