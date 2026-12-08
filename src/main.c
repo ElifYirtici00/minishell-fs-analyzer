@@ -1,8 +1,11 @@
-#include <stdio.h>
+#include "shell.h"
 
 int main(void)
 {
-    printf("MiniShell & File System Analyzer\n");
+    ShellState state = {
+        .running = 1,
+        .last_status = 0
+    };
 
-    return 0;
+    return shell_run(&state);
 }
