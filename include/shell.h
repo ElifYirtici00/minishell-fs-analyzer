@@ -45,4 +45,7 @@ void command_free(Command *command);
 int shell_read_command(FILE *input, Command *command,
                        char *error, size_t error_size);
 
+/* Run the interactive shell loop and return its final command status. */
+int shell_run(ShellState *state);
+
 #endif

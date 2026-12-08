@@ -9,6 +9,8 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 typedef struct {
     char *data;
@@ -463,4 +465,120 @@ int shell_read_command(FILE *input, Command *command,
     result = command_parse(line, command, error, error_size);
     free(line);
     return result == 0 ? 1 : -1;
+}
+
+static int execute_external(const Command *command)
+{
+    pid_t child_pid;
+    int status;
+    pid_t wait_result;
+
+    child_pid = fork();
+    if (child_pid == -1) {
+        fprintf(stderr, "minishell: fork: %s\n", strerror(errno));
+        return 1;
+    }
+
+    if (child_pid == 0) {
+        execvp(command->argv[0], command->argv);
+        fprintf(stderr, "minishell: %s: %s\n",
+                command->argv[0], strerror(errno));
+        _exit(127);
+    }
+
+    do {
+        wait_result = waitpid(child_pid, &status, 0);
+    } while (wait_result == -1 && errno == EINTR);
+
+    if (wait_result == -1) {
+        fprintf(stderr, "minishell: waitpid: %s\n", strerror(errno));
+        return 1;
+    }
+
+    if (WIFEXITED(status))
+        return WEXITSTATUS(status);
+    if (WIFSIGNALED(status))
+        return 128 + WTERMSIG(status);
+
+    fprintf(stderr, "minishell: child ended in an unexpected state\n");
+    return 1;
+}
+
+static int shell_is_interactive(FILE *input)
+{
+    return input == stdin && isatty(STDIN_FILENO);
+}
+
+int shell_run(ShellState *state)
+{
+    Command command = {0};
+    char error[256];
+    int read_result;
+    int interactive;
+
+    if (state == NULL) {
+        fprintf(stderr, "minishell: shell state is null\n");
+        return 1;
+    }
+
+    state->running = 1;
+    state->last_status = 0;
+    interactive = shell_is_interactive(stdin);
+
+    while (state->running) {
+        if (interactive) {
+            if (fputs("minishell> ", stdout) == EOF ||
+                fflush(stdout) == EOF) {
+                fprintf(stderr, "minishell: prompt flush failed\n");
+                state->last_status = 1;
+                break;
+            }
+        }
+
+        read_result = shell_read_command(stdin, &command,
+                                         error, sizeof(error));
+        if (read_result == 0) {
+            state->running = 0;
+            break;
+        }
+
+        if (read_result < 0) {
+            if (ferror(stdin)) {
+                fprintf(stderr, "minishell: input error: %s\n", error);
+                state->last_status = 1;
+                state->running = 0;
+            } else {
+                fprintf(stderr, "minishell: syntax error: %s\n", error);
+                state->last_status = 2;
+            }
+            command_free(&command);
+            continue;
+        }
+
+        if (command.argc == 0) {
+            command_free(&command);
+            continue;
+        }
+
+        if (strcmp(command.argv[0], "exit") == 0 ||
+            strcmp(command.argv[0], "quit") == 0) {
+            state->running = 0;
+            command_free(&command);
+            continue;
+        }
+
+        if (command.redirection_count != 0) {
+            fprintf(stderr,
+                    "minishell: redirections are not available yet\n");
+            state->last_status = 2;
+            command_free(&command);
+            continue;
+        }
+
+        state->last_status = execute_external(&command);
+        command_free(&command);
+    }
+
+    command_free(&command);
+    return state->last_status;
 }
