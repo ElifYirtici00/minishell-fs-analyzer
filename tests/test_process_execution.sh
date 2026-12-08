@@ -51,7 +51,7 @@ assert_status() {
 }
 
 gcc -Wall -Wextra -Wpedantic -Werror -Iinclude \
-    src/shell.c src/main.c -o "$BIN"
+    src/shell.c src/redirection.c src/main.c -o "$BIN"
 pass 'warning-free shell compilation'
 
 output=$(printf '%s\n' 'printf hello' 'exit' | "$BIN")
@@ -92,17 +92,11 @@ fi
 
 assert_status 'EOF exits cleanly' 0 bash -c "printf '%s\\n' 'true' | '$BIN'"
 
-redirection_target="$TMP_DIR/should-not-exist"
-set +e
-printf '%s\n' "printf ignored > $redirection_target" |
+redirection_target="$TMP_DIR/redirected-output"
+printf '%s\n' "printf redirected > $redirection_target" 'exit' |
     "$BIN" >"$TMP_DIR/redirection.out" 2>"$TMP_DIR/redirection.err"
-redirection_status=$?
-set -e
-if [ "$redirection_status" -eq 2 ] && [ ! -e "$redirection_target" ]; then
-    pass 'redirections are explicitly deferred without being ignored'
-else
-    fail 'redirections were not rejected by the Issue #8 interim behavior'
-fi
+assert_contains 'external output redirection is applied' \
+    "$(cat "$redirection_target")" 'redirected'
 
 commands=()
 for _ in $(seq 1 25); do
