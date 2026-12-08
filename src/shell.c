@@ -1,5 +1,6 @@
 #define _POSIX_C_SOURCE 200809L
 
+#include "redirection.h"
 #include "shell.h"
 
 #include <ctype.h>
@@ -480,6 +481,9 @@ static int execute_external(const Command *command)
     }
 
     if (child_pid == 0) {
+        if (redirection_apply(command) != 0)
+            _exit(126);
+
         execvp(command->argv[0], command->argv);
         fprintf(stderr, "minishell: %s: %s\n",
                 command->argv[0], strerror(errno));
@@ -563,14 +567,6 @@ int shell_run(ShellState *state)
         if (strcmp(command.argv[0], "exit") == 0 ||
             strcmp(command.argv[0], "quit") == 0) {
             state->running = 0;
-            command_free(&command);
-            continue;
-        }
-
-        if (command.redirection_count != 0) {
-            fprintf(stderr,
-                    "minishell: redirections are not available yet\n");
-            state->last_status = 2;
             command_free(&command);
             continue;
         }
