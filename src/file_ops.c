@@ -338,7 +338,7 @@ int bench_create_src(const char *path, size_t size)
             ssize_t w = write(fd, buf + off, chunk - off);
             if (w <= 0) {
                 perror_msg("bench_create_src: write");
-                close(fd);
+                cleanup_close_fd(fd, "bench_create_src: cleanup close");
                 return -1;
             }
             off += (size_t)w;
@@ -361,8 +361,8 @@ int bench_verify(const char *src, const char *dst)
 
     if (!fs || !fd) {
         perror_msg("bench_verify: fopen");
-        if (fs) fclose(fs);
-        if (fd) fclose(fd);
+        cleanup_close_stream(fs, "bench_verify: cleanup fclose src");
+        cleanup_close_stream(fd, "bench_verify: cleanup fclose dst");
         return -1;
     }
 
@@ -438,7 +438,7 @@ static long copy_byte_sc(const char *src, const char *dst)
 
     if (close(sfd) == -1) {
         perror_msg("copy_byte_sc: close src");
-        close(dfd);
+        cleanup_close_fd(dfd, "copy_byte_sc: cleanup close dst");
         return -1;
     }
     if (close(dfd) == -1) {
@@ -506,7 +506,7 @@ static long copy_buf_sc(const char *src, const char *dst, size_t bufsz)
     free(buf);
     if (close(sfd) == -1) {
         perror_msg("copy_buf_sc: close src");
-        close(dfd);
+        cleanup_close_fd(dfd, "copy_buf_sc: cleanup close dst");
         return -1;
     }
     if (close(dfd) == -1) {
@@ -553,13 +553,13 @@ static long copy_char_std(const char *src, const char *dst)
     }
     if (fflush(df) == EOF) {
         perror_msg("copy_char_std: fflush");
-        cleanup_close_stream(sf, "copy_block_std: cleanup fclose src");
-        cleanup_close_stream(df, "copy_block_std: cleanup fclose dst");
+        cleanup_close_stream(sf, "copy_char_std: cleanup fclose src");
+        cleanup_close_stream(df, "copy_char_std: cleanup fclose dst");
         return -1;
     }
     if (fclose(df) == EOF) {
         perror_msg("copy_char_std: fclose dst");
-        fclose(sf);
+        cleanup_close_stream(sf, "copy_char_std: cleanup fclose src");
         return -1;
     }
     if (fclose(sf) == EOF) {
@@ -611,21 +611,21 @@ static long copy_block_std(const char *src, const char *dst, size_t bufsz)
     if (ferror(sf)) {
         perror_msg("copy_block_std: fread");
         free(buf);
-        fclose(sf);
-        fclose(df);
+        cleanup_close_stream(sf, "copy_block_std: cleanup fclose src");
+        cleanup_close_stream(df, "copy_block_std: cleanup fclose dst");
         return -1;
     }
 
     free(buf);
     if (fflush(df) == EOF) {
         perror_msg("copy_block_std: fflush");
-        fclose(sf);
-        fclose(df);
+        cleanup_close_stream(sf, "copy_block_std: cleanup fclose src");
+        cleanup_close_stream(df, "copy_block_std: cleanup fclose dst");
         return -1;
     }
     if (fclose(df) == EOF) {
         perror_msg("copy_block_std: fclose dst");
-        fclose(sf);
+        cleanup_close_stream(sf, "copy_block_std: cleanup fclose src");
         return -1;
     }
     if (fclose(sf) == EOF) {
