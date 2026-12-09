@@ -33,6 +33,26 @@ static void perror_msg(const char *ctx)
     fprintf(stderr, "%s: %s\n", ctx, strerror(errno));
 }
 
+/* Cleanup helpers used after an earlier failure: report cleanup errors without
+ * replacing the errno that explains the original operation failure. */
+static void cleanup_close_fd(int fd, const char *ctx)
+{
+    int saved_errno = errno;
+    if (fd >= 0 && close(fd) == -1) {
+        perror_msg(ctx);
+    }
+    errno = saved_errno;
+}
+
+static void cleanup_close_stream(FILE *stream, const char *ctx)
+{
+    int saved_errno = errno;
+    if (stream && fclose(stream) == EOF) {
+        perror_msg(ctx);
+    }
+    errno = saved_errno;
+}
+
 static double ts_diff(const struct timespec *start, const struct timespec *end)
 {
     return (double)(end->tv_sec - start->tv_sec) +
@@ -391,7 +411,7 @@ static long copy_byte_sc(const char *src, const char *dst)
     dfd = open(dst, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (dfd == -1) {
         perror_msg("copy_byte_sc: open dst");
-        close(sfd);
+        cleanup_close_fd(sfd, "copy_byte_sc: cleanup close src");
         return -1;
     }
 
@@ -403,16 +423,16 @@ static long copy_byte_sc(const char *src, const char *dst)
             } else {
                 fprintf(stderr, "copy_byte_sc: short write\n");
             }
-            close(sfd);
-            close(dfd);
+            cleanup_close_fd(sfd, "copy_byte_sc: cleanup close src");
+            cleanup_close_fd(dfd, "copy_byte_sc: cleanup close dst");
             return -1;
         }
         total++;
     }
     if (n == -1) {
         perror_msg("copy_byte_sc: read");
-        close(sfd);
-        close(dfd);
+        cleanup_close_fd(sfd, "copy_byte_sc: cleanup close src");
+        cleanup_close_fd(dfd, "copy_byte_sc: cleanup close dst");
         return -1;
     }
 
@@ -451,7 +471,7 @@ static long copy_buf_sc(const char *src, const char *dst, size_t bufsz)
     dfd = open(dst, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (dfd == -1) {
         perror_msg("copy_buf_sc: open dst");
-        close(sfd);
+        cleanup_close_fd(sfd, "copy_buf_sc: cleanup close src");
         free(buf);
         return -1;
     }
@@ -467,8 +487,8 @@ static long copy_buf_sc(const char *src, const char *dst, size_t bufsz)
                     fprintf(stderr, "copy_buf_sc: zero-byte write\n");
                 }
                 free(buf);
-                close(sfd);
-                close(dfd);
+                cleanup_close_fd(sfd, "copy_buf_sc: cleanup close src");
+                cleanup_close_fd(dfd, "copy_buf_sc: cleanup close dst");
                 return -1;
             }
             off += nw;
@@ -478,8 +498,8 @@ static long copy_buf_sc(const char *src, const char *dst, size_t bufsz)
     if (nr == -1) {
         perror_msg("copy_buf_sc: read");
         free(buf);
-        close(sfd);
-        close(dfd);
+        cleanup_close_fd(sfd, "copy_buf_sc: cleanup close src");
+        cleanup_close_fd(dfd, "copy_buf_sc: cleanup close dst");
         return -1;
     }
 
@@ -512,29 +532,29 @@ static long copy_char_std(const char *src, const char *dst)
     df = fopen(dst, "wb");
     if (!df) {
         perror_msg("copy_char_std: fopen dst");
-        fclose(sf);
+        cleanup_close_stream(sf, "copy_char_std: cleanup fclose src");
         return -1;
     }
 
     while ((c = fgetc(sf)) != EOF) {
         if (fputc(c, df) == EOF) {
             perror_msg("copy_char_std: fputc");
-            fclose(sf);
-            fclose(df);
+            cleanup_close_stream(sf, "copy_char_std: cleanup fclose src");
+            cleanup_close_stream(df, "copy_char_std: cleanup fclose dst");
             return -1;
         }
         total++;
     }
     if (ferror(sf)) {
         perror_msg("copy_char_std: fgetc");
-        fclose(sf);
-        fclose(df);
+        cleanup_close_stream(sf, "copy_char_std: cleanup fclose src");
+        cleanup_close_stream(df, "copy_char_std: cleanup fclose dst");
         return -1;
     }
     if (fflush(df) == EOF) {
         perror_msg("copy_char_std: fflush");
-        fclose(sf);
-        fclose(df);
+        cleanup_close_stream(sf, "copy_block_std: cleanup fclose src");
+        cleanup_close_stream(df, "copy_block_std: cleanup fclose dst");
         return -1;
     }
     if (fclose(df) == EOF) {
@@ -572,7 +592,7 @@ static long copy_block_std(const char *src, const char *dst, size_t bufsz)
     df = fopen(dst, "wb");
     if (!df) {
         perror_msg("copy_block_std: fopen dst");
-        fclose(sf);
+        cleanup_close_stream(sf, "copy_block_std: cleanup fclose src");
         free(buf);
         return -1;
     }
@@ -582,8 +602,8 @@ static long copy_block_std(const char *src, const char *dst, size_t bufsz)
         if (nw != nr || ferror(df)) {
             perror_msg("copy_block_std: fwrite");
             free(buf);
-            fclose(sf);
-            fclose(df);
+            cleanup_close_stream(sf, "copy_block_std: cleanup fclose src");
+            cleanup_close_stream(df, "copy_block_std: cleanup fclose dst");
             return -1;
         }
         total += (long)nw;
@@ -691,12 +711,17 @@ int bench_copy(const char *src, const char *dst,
     if (verify_rc < 0) {
         return -1;
     }
+    if (verify_rc == 0) {
+        fprintf(stderr, "bench_copy: destination verification mismatch for '%s'\n", dst);
+        result->ok = 0;
+        return -1;
+    }
 
     result->bytes_out = bytes;
     result->real_sec  = ts_diff(&t0, &t1);
     result->user_sec  = tv_diff(&ru0.ru_utime, &ru1.ru_utime);
     result->sys_sec   = tv_diff(&ru0.ru_stime, &ru1.ru_stime);
-    result->ok        = verify_rc;
+    result->ok        = 1;
 
     return 0;
 }
@@ -785,7 +810,8 @@ int bench_run_all(const char *src, const char *target_prefix)
                 sum_user += res.user_sec;
                 sum_sys  += res.sys_sec;
                 if (!res.ok) {
-                    all_ok = 0;
+                    fprintf(stderr, "bench_run_all: verification failed for %s\n", dst_path);
+                    return -1;
                 }
             }
 
