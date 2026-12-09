@@ -75,17 +75,36 @@ assert_fail "B2.3 bench_copy rejects symlink alias collision" \
 assert_ok "B2.4 collision did not truncate source file" \
     test "$(stat -c %s "$COL_SRC")" -eq 4096
 
+# --- B3: Verification mismatch regression ---
+MISMATCH_SRC="$TMPDIR_TEST/mismatch_src.bin"
+MISMATCH_DST="$TMPDIR_TEST/mismatch_dst.bin"
+printf 'source-content' > "$MISMATCH_SRC"
+printf 'different-data' > "$MISMATCH_DST"
+if "$DRIVER" --verify "$MISMATCH_SRC" "$MISMATCH_DST" >/dev/null 2>&1; then
+    echo "  FAIL: verifier detects byte-for-byte mismatch"
+    FAIL=$((FAIL + 1))
+else
+    VERIFY_RC=$?
+    if [ "$VERIFY_RC" -eq 2 ]; then
+        echo "  PASS: verifier detects byte-for-byte mismatch"
+        PASS=$((PASS + 1))
+    else
+        echo "  FAIL: verifier returned unexpected status $VERIFY_RC"
+        FAIL=$((FAIL + 1))
+    fi
+fi
+
 # --- B3: Full 20 MiB benchmark execution & verification ---
 BENCH_SRC="$TMPDIR_TEST/bench_src_20m.bin"
 BENCH_TGT="$TMPDIR_TEST/bench_out"
 "$DRIVER" --create-src "$BENCH_SRC" $((20 * 1024 * 1024))
 
-assert_fail "B3.1 mycat_bench rejects same source and target" \
+assert_fail "B4.1 mycat_bench rejects same source and target" \
     "$DRIVER" mycat_bench "$BENCH_SRC" "$BENCH_SRC"
 
 OUTPUT=$("$DRIVER" mycat_bench "$BENCH_SRC" "$BENCH_TGT" 2>&1)
 BENCH_RC=$?
-assert_ok "B3.2 mycat_bench exits 0 on valid 20 MiB source" test "$BENCH_RC" -eq 0
+assert_ok "B4.2 mycat_bench exits 0 on valid 20 MiB source" test "$BENCH_RC" -eq 0
 
 assert_ok "B3.3 byte-SC method in output"  bash -c "echo \"\$1\" | grep -q 'byte-SC'"  _ "$OUTPUT"
 assert_ok "B3.4 buf-SC method in output"   bash -c "echo \"\$1\" | grep -q 'buf-SC'"   _ "$OUTPUT"
