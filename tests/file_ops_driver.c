@@ -62,6 +62,16 @@ int main(int argc, char *argv[])
             return bench_create_src(argv[2], sz) == 0 ? 0 : 1;
         }
 
+        if (strcmp(argv[1], "--verify") == 0) {
+            int verify_rc;
+            if (argc != 4) {
+                fprintf(stderr, "Usage: %s --verify <src> <dst>\n", argv[0]);
+                return 1;
+            }
+            verify_rc = bench_verify(argv[2], argv[3]);
+            return verify_rc == 1 ? 0 : (verify_rc == 0 ? 2 : 1);
+        }
+
         if (strcmp(argv[1], "--bench-copy") == 0) {
             bench_result_t res;
             copy_method_t method;
