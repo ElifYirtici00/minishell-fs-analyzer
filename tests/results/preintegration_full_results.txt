@@ -1,0 +1,54 @@
+=== Mini-Shell Unified Test Suite ===
+Mode: full
+Git commit: ba35e48e0584413ef086f306fcebe3daaf98b0f7
+Temporary workspace: /tmp/minishell_suite.2ycWOt
+
+Building mini-shell...
+PASS: Warning-free compilation
+
+=== T01: External execution and child waiting ===
+PASS: External execution and child waiting
+
+=== T02: Output overwrite and append ===
+minishell: redirections are not available yet
+FAIL: Output overwrite and append
+
+=== T03: Input redirection ===
+minishell: redirections are not available yet
+FAIL: Input redirection
+
+=== T04: Redirection ordering ===
+minishell: redirections are not available yet
+FAIL: Redirection ordering
+
+=== T05: Arbitrary file descriptors ===
+minishell: redirections are not available yet
+minishell: redirections are not available yet
+FAIL: Arbitrary file descriptors
+
+=== T06: myls classification ===
+minishell: myls: No such file or directory
+FAIL: myls classification
+
+=== T07: mydu traversal and hard links ===
+minishell: mydu: No such file or directory
+FAIL: mydu traversal and hard links
+
+=== T08: Links, readlink, chmod and umask ===
+minishell: mylink: No such file or directory
+FAIL: Links, readlink, chmod and umask
+
+=== T09: Open descriptor after unlink ===
+minishell: myunlink: No such file or directory
+FAIL: Open descriptor after unlink
+
+=== T10: I/O benchmark and copy verification ===
+minishell: mycat_bench: No such file or directory
+FAIL: I/O benchmark and copy verification
+
+=== Final Results ===
+Passed: 1
+Failed: 9
+Skipped: 0
+
+Exit status: 1
