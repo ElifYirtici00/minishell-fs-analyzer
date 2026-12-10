@@ -1,0 +1,162 @@
+
+E3-A | default | Run 1
+Command: /tmp/minishell_e3_hyfufktg/mydu /tmp/minishell_e3_hyfufktg/E3-A
+Exit status: 0
+Total: 5000 bytes (4.88 KiB)
+Files: 4
+Directories: 2
+Errors: 0
+
+
+E3-A | default | Run 2
+Command: /tmp/minishell_e3_hyfufktg/mydu /tmp/minishell_e3_hyfufktg/E3-A
+Exit status: 0
+Total: 5000 bytes (4.88 KiB)
+Files: 4
+Directories: 2
+Errors: 0
+
+
+E3-A | default | Run 3
+Command: /tmp/minishell_e3_hyfufktg/mydu /tmp/minishell_e3_hyfufktg/E3-A
+Exit status: 0
+Total: 5000 bytes (4.88 KiB)
+Files: 4
+Directories: 2
+Errors: 0
+
+
+E3-A | no_dedup | Run 1
+Command: /tmp/minishell_e3_hyfufktg/mydu -n /tmp/minishell_e3_hyfufktg/E3-A
+Exit status: 0
+Total: 5000 bytes (4.88 KiB)
+Files: 4
+Directories: 2
+Errors: 0
+
+
+E3-A | no_dedup | Run 2
+Command: /tmp/minishell_e3_hyfufktg/mydu -n /tmp/minishell_e3_hyfufktg/E3-A
+Exit status: 0
+Total: 5000 bytes (4.88 KiB)
+Files: 4
+Directories: 2
+Errors: 0
+
+
+E3-A | no_dedup | Run 3
+Command: /tmp/minishell_e3_hyfufktg/mydu -n /tmp/minishell_e3_hyfufktg/E3-A
+Exit status: 0
+Total: 5000 bytes (4.88 KiB)
+Files: 4
+Directories: 2
+Errors: 0
+
+
+E3-B | default | Run 1
+Command: /tmp/minishell_e3_hyfufktg/mydu /tmp/minishell_e3_hyfufktg/E3-B
+Exit status: 0
+Total: 4000 bytes (3.91 KiB)
+Files: 4
+Directories: 2
+Errors: 0
+
+
+E3-B | default | Run 2
+Command: /tmp/minishell_e3_hyfufktg/mydu /tmp/minishell_e3_hyfufktg/E3-B
+Exit status: 0
+Total: 4000 bytes (3.91 KiB)
+Files: 4
+Directories: 2
+Errors: 0
+
+
+E3-B | default | Run 3
+Command: /tmp/minishell_e3_hyfufktg/mydu /tmp/minishell_e3_hyfufktg/E3-B
+Exit status: 0
+Total: 4000 bytes (3.91 KiB)
+Files: 4
+Directories: 2
+Errors: 0
+
+
+E3-B | no_dedup | Run 1
+Command: /tmp/minishell_e3_hyfufktg/mydu -n /tmp/minishell_e3_hyfufktg/E3-B
+Exit status: 0
+Total: 5000 bytes (4.88 KiB)
+Files: 4
+Directories: 2
+Errors: 0
+
+
+E3-B | no_dedup | Run 2
+Command: /tmp/minishell_e3_hyfufktg/mydu -n /tmp/minishell_e3_hyfufktg/E3-B
+Exit status: 0
+Total: 5000 bytes (4.88 KiB)
+Files: 4
+Directories: 2
+Errors: 0
+
+
+E3-B | no_dedup | Run 3
+Command: /tmp/minishell_e3_hyfufktg/mydu -n /tmp/minishell_e3_hyfufktg/E3-B
+Exit status: 0
+Total: 5000 bytes (4.88 KiB)
+Files: 4
+Directories: 2
+Errors: 0
+
+
+E3-C | default | Run 1
+Command: /tmp/minishell_e3_hyfufktg/mydu /tmp/minishell_e3_hyfufktg/E3-C
+Exit status: 0
+Total: 3000 bytes (2.93 KiB)
+Files: 4
+Directories: 2
+Errors: 0
+
+
+E3-C | default | Run 2
+Command: /tmp/minishell_e3_hyfufktg/mydu /tmp/minishell_e3_hyfufktg/E3-C
+Exit status: 0
+Total: 3000 bytes (2.93 KiB)
+Files: 4
+Directories: 2
+Errors: 0
+
+
+E3-C | default | Run 3
+Command: /tmp/minishell_e3_hyfufktg/mydu /tmp/minishell_e3_hyfufktg/E3-C
+Exit status: 0
+Total: 3000 bytes (2.93 KiB)
+Files: 4
+Directories: 2
+Errors: 0
+
+
+E3-C | no_dedup | Run 1
+Command: /tmp/minishell_e3_hyfufktg/mydu -n /tmp/minishell_e3_hyfufktg/E3-C
+Exit status: 0
+Total: 5000 bytes (4.88 KiB)
+Files: 4
+Directories: 2
+Errors: 0
+
+
+E3-C | no_dedup | Run 2
+Command: /tmp/minishell_e3_hyfufktg/mydu -n /tmp/minishell_e3_hyfufktg/E3-C
+Exit status: 0
+Total: 5000 bytes (4.88 KiB)
+Files: 4
+Directories: 2
+Errors: 0
+
+
+E3-C | no_dedup | Run 3
+Command: /tmp/minishell_e3_hyfufktg/mydu -n /tmp/minishell_e3_hyfufktg/E3-C
+Exit status: 0
+Total: 5000 bytes (4.88 KiB)
+Files: 4
+Directories: 2
+Errors: 0
+

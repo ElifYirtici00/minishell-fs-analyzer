@@ -1,0 +1,31 @@
+OS: Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39
+CPU: 13th Gen Intel(R) Core(TM) i9-13900H
+Logical CPUs: 20
+MemTotal:        7935852 kB
+Filesystem: ext2/ext3
+Compiler: gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+Git commit: 55d3e3fb755bbbe64e61ea9c67d2af409e1e1c8b
+Python: 3.14.10
+Repeats: 5
+File size: 1024 bytes
+Mode: default inode tracking
+Timer: time.perf_counter_ns
+Compilation: no optimization flag
+Filesystem cache: not cleared
+Files: sparse logical-size fixtures
+Timing includes process startup and output capture.
+Fixture generation and verification excluded from timing.
+Git status:
+M .gitignore
+ M Makefile
+ M README.md
+ M doc/mini_shell_design.md
+ M include/shell.h
+ M src/main.c
+ M src/shell.c
+ M tests/parser_main.c
+ M tests/test_mydu.sh
+ M tests/test_myls.sh
+ M tests/test_parser.sh
+ M tests/test_process_execution.sh
+?? experiments/
