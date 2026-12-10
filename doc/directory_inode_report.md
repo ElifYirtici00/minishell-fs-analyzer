@@ -105,3 +105,54 @@ approximately 73.3% for 1000 files.
 All 40 measurements completed successfully with
 zero traversal errors. File counts, directory counts
 and logical sizes matched the expected values.
+
+## E3 - Inode Tracking Experiment
+
+### Methodology
+
+The experiment investigates RQ3 and H3 by comparing
+logical size calculations with regular-file inode
+tracking enabled and disabled.
+
+Three configurations were created, each containing
+four regular-file entries with logical sizes of
+1000, 2000, 1000 and 1000 bytes.
+
+The configurations contained zero, one and two additional
+hard-link entries, respectively.
+
+Device numbers, inode numbers, link counts and file
+sizes were independently recorded before measurement.
+
+Each configuration was executed three times in each
+mode, producing 18 recorded measurements.
+
+### Results
+
+Table E3-1. Expected and measured logical sizes.
+
+| Hard links | Expected default (B) | Measured default (B) | Expected -n (B) | Measured -n (B) |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 5000 | 5000 | 5000 | 5000 |
+| 1 | 4000 | 4000 | 5000 | 5000 |
+| 2 | 3000 | 3000 | 5000 | 5000 |
+
+All measured totals matched the expected logical sizes.
+
+![Figure E3-1. Effect of hard-link tracking](../experiments/results/e3/inode_tracking_comparison.png)
+
+Figure E3-1 illustrates the difference between counting
+unique file inodes and counting every regular-file entry.
+
+Without hard links, both modes produced identical results.
+
+With one additional hard link, disabling deduplication
+increased the reported size by 1000 bytes (25%).
+
+With two additional hard links, the increase was
+2000 bytes (66.67%).
+
+All 18 measurements completed with zero traversal errors.
+
+The recorded device and inode pairs confirmed the
+expected hard-link relationships.
