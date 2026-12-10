@@ -156,3 +156,103 @@ All 18 measurements completed with zero traversal errors.
 
 The recorded device and inode pairs confirmed the
 expected hard-link relationships.
+
+## Discussion and Research Findings
+
+### RQ2 - Directory Traversal
+
+The E2 measurements demonstrate that increasing file
+count and directory depth increased traversal time
+under the tested conditions.
+
+The particularly strong increase observed with larger
+file counts is consistent with the linear search used
+for inode lookup. Repeated searches may result in
+quadratic aggregate lookup complexity.
+
+Increasing directory depth also introduces additional
+directory operations, recursive calls and path processing.
+
+### RQ3 and H3 - Inode Tracking
+
+The E3 measurements support H3: disabling regular-file
+inode tracking inflates the reported logical size
+when hard links are present.
+
+The observed inflation was 25% and 66.67% for the
+two hard-link configurations.
+
+The deviation depends on file sizes and the number
+of additional directory entries sharing the same inode.
+
+### Verification
+
+The standalone myls and mydu test suites passed
+22 individual checks, including classification,
+hard-link handling, invalid inputs, permission errors,
+deep directory traversal and Valgrind memory checks.
+
+The unified partial test suite recorded three
+successful scenario groups, zero failures and seven
+skipped groups.
+
+Full shell integration remains pending. The initial
+full-mode test returned a nonzero exit status because
+the remaining commands were not yet integrated.
+
+### Limitations
+
+The experiments were conducted on a single WSL2 system.
+
+Filesystem caches were not cleared between measurements.
+Process startup and output capture contribute to the
+measured execution time.
+
+Sparse files were used in E2. Therefore, the results
+represent metadata traversal rather than physical
+disk read throughput.
+
+The implementation uses linear inode searches and
+recursive traversal. It assumes a stable directory tree
+and does not provide full protection against concurrent
+filesystem modifications.
+
+### Conclusion and Future Work
+
+The directory and inode module correctly classified
+directory entries and calculated logical file sizes
+for the tested configurations.
+
+A total of 58 experimental measurements completed
+successfully with zero traversal errors.
+
+RQ2 and RQ3 were evaluated using recorded measurements,
+and the E3 results supported H3.
+
+Future improvements may include hash-based inode
+tracking and iterative directory traversal.
+
+## Reproducibility and Evidence
+
+Experiment scripts:
+
+- experiments/e2_traversal.py
+- experiments/e2_plot.py
+- experiments/e3_inode.py
+- experiments/e3_plot.py
+
+Raw measurements, environment records, result tables,
+inode records and charts are available under:
+
+- experiments/results/e2/
+- experiments/results/e3/
+
+Standalone verification:
+
+- tests/test_myls.sh
+- tests/test_mydu.sh
+
+Unified test evidence:
+
+- tests/results/partial_results.txt
+- tests/results/preintegration_full_results.txt
