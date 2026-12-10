@@ -54,3 +54,54 @@ results are explicitly identified.
 The module reports logical size in bytes and KiB/MiB,
 regular-file entry counts, visited directory counts
 and traversal errors.
+
+## E2 - Directory Traversal Experiment
+
+### Methodology
+
+The experiment investigates RQ2 by measuring the effect
+of file count and directory depth on traversal time.
+
+Measurements were performed on WSL2 using an Intel
+Core i9-13900H processor, GCC 13.3.0 and Python 3.14.10.
+
+Eight configurations were tested with five repetitions
+each, producing 40 recorded measurements.
+
+Each regular file had a logical size of 1024 bytes.
+Default inode tracking was enabled.
+
+Execution time was measured with time.perf_counter_ns().
+Fixture creation and verification were excluded
+from the measured duration.
+
+### Results
+
+Table E2-1. Traversal time for different tree configurations.
+
+| Files | Depth | Directories | Mean (ms) | SD (ms) |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 0 | 1 | 2.369 | 0.195 |
+| 1000 | 0 | 1 | 6.512 | 0.316 |
+| 5000 | 0 | 1 | 67.991 | 0.380 |
+| 10000 | 0 | 1 | 238.986 | 1.820 |
+| 1000 | 1 | 2 | 6.538 | 0.266 |
+| 1000 | 10 | 11 | 7.640 | 0.265 |
+| 1000 | 25 | 26 | 8.608 | 0.233 |
+| 1000 | 50 | 51 | 11.286 | 0.244 |
+
+![Figure E2-1. File count versus traversal time](../experiments/results/e2/file_count_vs_time.png)
+
+Figure E2-1 shows that increasing the file count from
+1000 to 10000 increased mean execution time by
+approximately 36.7 times.
+
+![Figure E2-2. Directory depth versus traversal time](../experiments/results/e2/depth_vs_time.png)
+
+Figure E2-2 shows that increasing directory depth
+from 0 to 50 increased mean execution time by
+approximately 73.3% for 1000 files.
+
+All 40 measurements completed successfully with
+zero traversal errors. File counts, directory counts
+and logical sizes matched the expected values.
