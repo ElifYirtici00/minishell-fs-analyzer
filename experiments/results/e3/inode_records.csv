@@ -1,0 +1,13 @@
+configuration,path,device,inode,link_count,size_bytes
+E3-A,a.txt,2096,9823,1,1000
+E3-A,b.txt,2096,10885,1,2000
+E3-A,sub/c.txt,2096,11522,1,1000
+E3-A,sub/d.txt,2096,11743,1,1000
+E3-B,a.txt,2096,14067,2,1000
+E3-B,b.txt,2096,14072,1,2000
+E3-B,sub/c.txt,2096,14067,2,1000
+E3-B,sub/d.txt,2096,14077,1,1000
+E3-C,a.txt,2096,14103,3,1000
+E3-C,b.txt,2096,14110,1,2000
+E3-C,sub/c.txt,2096,14103,3,1000
+E3-C,sub/d.txt,2096,14103,3,1000
