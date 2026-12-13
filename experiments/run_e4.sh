@@ -26,7 +26,7 @@ gcc -Wall -Wextra -Wpedantic -Werror -Iinclude \
     echo "Filesystem: $(df -T "$TMP" | tail -n 1)"
     echo "Source bytes: $(stat -c %s "$SRC")"
     echo "Timing: /usr/bin/time; real=user wall-clock, user=process user CPU, sys=process system CPU"
-    echo "Timing scope: complete driver invocation, including output close and byte-for-byte verification"
+    echo "Timing scope: copy operation through output close; byte-for-byte verification is performed immediately afterward and excluded from timing"
 } > "$ENV"
 
 echo "method,buffer_bytes,repetition,real_s,user_s,sys_s,verified" > "$CSV"
