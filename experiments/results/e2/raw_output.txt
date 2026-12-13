@@ -1,0 +1,400 @@
+
+F1 - Run 1
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/F1
+Time: 2.449057 ms
+Exit status: 0
+Total: 102400 bytes (100.00 KiB)
+Files: 100
+Directories: 1
+Errors: 0
+
+
+F1 - Run 2
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/F1
+Time: 2.487549 ms
+Exit status: 0
+Total: 102400 bytes (100.00 KiB)
+Files: 100
+Directories: 1
+Errors: 0
+
+
+F1 - Run 3
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/F1
+Time: 2.565436 ms
+Exit status: 0
+Total: 102400 bytes (100.00 KiB)
+Files: 100
+Directories: 1
+Errors: 0
+
+
+F1 - Run 4
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/F1
+Time: 2.084885 ms
+Exit status: 0
+Total: 102400 bytes (100.00 KiB)
+Files: 100
+Directories: 1
+Errors: 0
+
+
+F1 - Run 5
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/F1
+Time: 2.259592 ms
+Exit status: 0
+Total: 102400 bytes (100.00 KiB)
+Files: 100
+Directories: 1
+Errors: 0
+
+
+F2 - Run 1
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/F2
+Time: 6.637354 ms
+Exit status: 0
+Total: 1024000 bytes (1000.00 KiB)
+Files: 1000
+Directories: 1
+Errors: 0
+
+
+F2 - Run 2
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/F2
+Time: 6.217826 ms
+Exit status: 0
+Total: 1024000 bytes (1000.00 KiB)
+Files: 1000
+Directories: 1
+Errors: 0
+
+
+F2 - Run 3
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/F2
+Time: 6.286255 ms
+Exit status: 0
+Total: 1024000 bytes (1000.00 KiB)
+Files: 1000
+Directories: 1
+Errors: 0
+
+
+F2 - Run 4
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/F2
+Time: 6.420762 ms
+Exit status: 0
+Total: 1024000 bytes (1000.00 KiB)
+Files: 1000
+Directories: 1
+Errors: 0
+
+
+F2 - Run 5
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/F2
+Time: 6.999039 ms
+Exit status: 0
+Total: 1024000 bytes (1000.00 KiB)
+Files: 1000
+Directories: 1
+Errors: 0
+
+
+F3 - Run 1
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/F3
+Time: 67.476517 ms
+Exit status: 0
+Total: 5120000 bytes (4.88 MiB)
+Files: 5000
+Directories: 1
+Errors: 0
+
+
+F3 - Run 2
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/F3
+Time: 67.765687 ms
+Exit status: 0
+Total: 5120000 bytes (4.88 MiB)
+Files: 5000
+Directories: 1
+Errors: 0
+
+
+F3 - Run 3
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/F3
+Time: 68.233491 ms
+Exit status: 0
+Total: 5120000 bytes (4.88 MiB)
+Files: 5000
+Directories: 1
+Errors: 0
+
+
+F3 - Run 4
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/F3
+Time: 68.042354 ms
+Exit status: 0
+Total: 5120000 bytes (4.88 MiB)
+Files: 5000
+Directories: 1
+Errors: 0
+
+
+F3 - Run 5
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/F3
+Time: 68.438135 ms
+Exit status: 0
+Total: 5120000 bytes (4.88 MiB)
+Files: 5000
+Directories: 1
+Errors: 0
+
+
+F4 - Run 1
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/F4
+Time: 238.405533 ms
+Exit status: 0
+Total: 10240000 bytes (9.77 MiB)
+Files: 10000
+Directories: 1
+Errors: 0
+
+
+F4 - Run 2
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/F4
+Time: 240.307789 ms
+Exit status: 0
+Total: 10240000 bytes (9.77 MiB)
+Files: 10000
+Directories: 1
+Errors: 0
+
+
+F4 - Run 3
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/F4
+Time: 237.296544 ms
+Exit status: 0
+Total: 10240000 bytes (9.77 MiB)
+Files: 10000
+Directories: 1
+Errors: 0
+
+
+F4 - Run 4
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/F4
+Time: 241.441549 ms
+Exit status: 0
+Total: 10240000 bytes (9.77 MiB)
+Files: 10000
+Directories: 1
+Errors: 0
+
+
+F4 - Run 5
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/F4
+Time: 237.477538 ms
+Exit status: 0
+Total: 10240000 bytes (9.77 MiB)
+Files: 10000
+Directories: 1
+Errors: 0
+
+
+D1 - Run 1
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/D1
+Time: 6.820795 ms
+Exit status: 0
+Total: 1024000 bytes (1000.00 KiB)
+Files: 1000
+Directories: 2
+Errors: 0
+
+
+D1 - Run 2
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/D1
+Time: 6.122437 ms
+Exit status: 0
+Total: 1024000 bytes (1000.00 KiB)
+Files: 1000
+Directories: 2
+Errors: 0
+
+
+D1 - Run 3
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/D1
+Time: 6.627770 ms
+Exit status: 0
+Total: 1024000 bytes (1000.00 KiB)
+Files: 1000
+Directories: 2
+Errors: 0
+
+
+D1 - Run 4
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/D1
+Time: 6.661707 ms
+Exit status: 0
+Total: 1024000 bytes (1000.00 KiB)
+Files: 1000
+Directories: 2
+Errors: 0
+
+
+D1 - Run 5
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/D1
+Time: 6.459517 ms
+Exit status: 0
+Total: 1024000 bytes (1000.00 KiB)
+Files: 1000
+Directories: 2
+Errors: 0
+
+
+D2 - Run 1
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/D2
+Time: 7.530544 ms
+Exit status: 0
+Total: 1024000 bytes (1000.00 KiB)
+Files: 1000
+Directories: 11
+Errors: 0
+
+
+D2 - Run 2
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/D2
+Time: 7.633339 ms
+Exit status: 0
+Total: 1024000 bytes (1000.00 KiB)
+Files: 1000
+Directories: 11
+Errors: 0
+
+
+D2 - Run 3
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/D2
+Time: 7.479771 ms
+Exit status: 0
+Total: 1024000 bytes (1000.00 KiB)
+Files: 1000
+Directories: 11
+Errors: 0
+
+
+D2 - Run 4
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/D2
+Time: 7.459380 ms
+Exit status: 0
+Total: 1024000 bytes (1000.00 KiB)
+Files: 1000
+Directories: 11
+Errors: 0
+
+
+D2 - Run 5
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/D2
+Time: 8.098058 ms
+Exit status: 0
+Total: 1024000 bytes (1000.00 KiB)
+Files: 1000
+Directories: 11
+Errors: 0
+
+
+D3 - Run 1
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/D3
+Time: 8.234767 ms
+Exit status: 0
+Total: 1024000 bytes (1000.00 KiB)
+Files: 1000
+Directories: 26
+Errors: 0
+
+
+D3 - Run 2
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/D3
+Time: 8.704654 ms
+Exit status: 0
+Total: 1024000 bytes (1000.00 KiB)
+Files: 1000
+Directories: 26
+Errors: 0
+
+
+D3 - Run 3
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/D3
+Time: 8.638899 ms
+Exit status: 0
+Total: 1024000 bytes (1000.00 KiB)
+Files: 1000
+Directories: 26
+Errors: 0
+
+
+D3 - Run 4
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/D3
+Time: 8.594472 ms
+Exit status: 0
+Total: 1024000 bytes (1000.00 KiB)
+Files: 1000
+Directories: 26
+Errors: 0
+
+
+D3 - Run 5
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/D3
+Time: 8.866611 ms
+Exit status: 0
+Total: 1024000 bytes (1000.00 KiB)
+Files: 1000
+Directories: 26
+Errors: 0
+
+
+D4 - Run 1
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/D4
+Time: 11.174011 ms
+Exit status: 0
+Total: 1024000 bytes (1000.00 KiB)
+Files: 1000
+Directories: 51
+Errors: 0
+
+
+D4 - Run 2
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/D4
+Time: 11.584934 ms
+Exit status: 0
+Total: 1024000 bytes (1000.00 KiB)
+Files: 1000
+Directories: 51
+Errors: 0
+
+
+D4 - Run 3
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/D4
+Time: 11.502230 ms
+Exit status: 0
+Total: 1024000 bytes (1000.00 KiB)
+Files: 1000
+Directories: 51
+Errors: 0
+
+
+D4 - Run 4
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/D4
+Time: 11.023463 ms
+Exit status: 0
+Total: 1024000 bytes (1000.00 KiB)
+Files: 1000
+Directories: 51
+Errors: 0
+
+
+D4 - Run 5
+Command: /tmp/minishell_e2_5vb45yy8/mydu /tmp/minishell_e2_5vb45yy8/D4
+Time: 11.143558 ms
+Exit status: 0
+Total: 1024000 bytes (1000.00 KiB)
+Files: 1000
+Directories: 51
+Errors: 0
+

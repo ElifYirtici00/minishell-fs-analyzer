@@ -1,0 +1,29 @@
+OS: Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39
+Logical CPUs: 20
+Python: 3.14.10
+Compiler: gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+Filesystem: ext2/ext3
+Git commit: 01bc238b7ea98fa75e1ff80b7984304f4fab022c
+Repeats per mode: 3
+Modes: default and -n
+Fixture sizes: 1000, 2000, 1000, 1000 bytes
+Build: gcc -Wall -Wextra -Wpedantic -Werror -Iinclude src/dir_manager.c tests/mydu_main.c -o /tmp/minishell_e3_hyfufktg/mydu
+CPU: 13th Gen Intel(R) Core(TM) i9-13900H
+MemTotal:        7935852 kB
+SHA256 src/dir_manager.c: 562090655b4fed5f5831e53dbb4352b27a052a4c4a77ef8972bed38b54298051
+SHA256 include/dir_manager.h: 1b60f335f5cf49d9534b84941998e4a86af47be729a0d2f3a29dad4077e3e30c
+SHA256 tests/mydu_main.c: cedb631e113bb83e36e1e2d48395f4fcf972e4695b82571bfff5435af87ca327
+Git status:
+M .gitignore
+ M Makefile
+ M README.md
+ M doc/mini_shell_design.md
+ M include/shell.h
+ M src/main.c
+ M src/shell.c
+ M tests/parser_main.c
+ M tests/test_mydu.sh
+ M tests/test_myls.sh
+ M tests/test_parser.sh
+ M tests/test_process_execution.sh
+?? experiments/e3_inode.py
