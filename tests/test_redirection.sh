@@ -49,7 +49,8 @@ assert_contains() {
 }
 
 gcc -Wall -Wextra -Wpedantic -Werror -Iinclude \
-    src/shell.c src/redirection.c src/main.c -o "$BIN"
+    src/shell.c src/redirection.c src/dir_manager.c src/file_ops.c \
+    src/main.c -o "$BIN"
 gcc -Wall -Wextra -Wpedantic -Werror -Iinclude \
     src/redirection.c tests/redirection_driver.c -o "$DRIVER"
 pass 'warning-free redirection compilation'
