@@ -1,0 +1,37 @@
+Preliminary test verification for Issue #28
+===========================================
+
+Verification date: 2026-12-09 (Europe/Istanbul)
+Tested implementation commit: 64e59cb9ad19da2118e28a2ab40d3b9294005b24
+Working directory: /home/yirti/projects/minishell-fs-analyzer
+
+Commands executed from the repository root:
+
+1. bash tests/test_parser.sh
+   Exit status: 0
+   Summary: All parser tests passed.
+   Observed: 47 PASS lines, including memory cleanup and malformed-input
+   cleanup under Valgrind.
+
+2. bash tests/test_process_execution.sh
+   Exit status: 0
+   Summary: Results: 15 passed, 0 failed
+   Observed: warning-free compilation, external execution, quotation and
+   argument preservation, command-not-found handling, status propagation,
+   parser-error recovery, EOF handling, redirection, repeated execution, and
+   Valgrind cleanup passed.
+
+3. bash tests/test_redirection.sh
+   Exit status: 0
+   Summary: Results: 22 passed, 0 failed
+   Observed: overwrite, append, input, stderr, duplication ordering,
+   arbitrary descriptors, ordered destinations, failure recovery, child
+   isolation, equal-descriptor behavior, open-target preservation, and
+   Valgrind memory/descriptor checks passed.
+   Skipped by the test script: parent descriptor save/restore tests and
+   restoration of originally closed descriptors, pending instructor approval
+   and implementation.
+
+Scope note: These executions verify the listed automated paths. They do not
+provide comprehensive allocation-failure or input-error testing. No claim of
+such comprehensive coverage is made in the report.

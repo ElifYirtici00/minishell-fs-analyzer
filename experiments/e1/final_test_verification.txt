@@ -1,0 +1,80 @@
+Final verification for Issue #28
+================================
+
+Verification date: 2026-12-14 (Europe/Istanbul)
+Tested revision: a589778f6260d9d87f118592ac705624da3fa611
+Integrated main ancestor: 79c91a8
+Working directory: /home/yirti/projects/minishell-fs-analyzer
+Environment: Linux 6.18.33.2-microsoft-standard-WSL2; GCC 11.4.0;
+Bash 5.1.16; repository filesystem reported as ext2/ext3; 16 logical CPUs.
+
+Commands and results
+--------------------
+
+1. make clean && make
+   Exit status: 0
+   Result: warning-free project build completed.
+
+2. bash tests/test_parser.sh
+   Exit status: 0
+   Result: 47 PASS checks; parser, quotation, malformed-input, and embedded
+   Valgrind cleanup checks passed.
+
+3. bash tests/test_process_execution.sh
+   Exit status: 0
+   Result: 15 passed, 0 failed; warning-free compilation, process execution,
+   status propagation, continuation, redirection, and embedded Valgrind
+   cleanup checks passed.
+
+4. bash tests/test_redirection.sh
+   Exit status: 0
+   Result: 39 passed, 0 failed; child and parent redirection, descriptor
+   restoration, collision avoidance, originally closed descriptors,
+   allocation-failure handling, buffered output, and embedded Valgrind
+   memory/descriptor checks passed.
+
+5. bash tests/test_command_integration.sh
+   Exit status: 0
+   Result: 42 passed, 0 failed; all nine project commands, child and parent
+   dispatch, redirection, arbitrary descriptors, failure recovery, external
+   execution, and benchmark output verification passed.
+
+6. bash tests/test_suite.sh
+   Exit status: 0
+   Result: 10 groups passed, 0 failed, 0 skipped. The script had to be run
+   with elevated sandbox permission because this review sandbox rejects its
+   hard-coded /tmp/minishell_suite.XXXXXX creation as read-only. With that
+   permission, the suite created and removed its isolated temporary directory
+   successfully. This is an environment limitation, not a test failure.
+
+7. RESULTS_FILE=/tmp/vscode-agent-codex-sandbox-P7gqw7/issue28-e1-final/results.csv
+   bash experiments/e1/run_experiment.sh
+   Exit status: 0
+   Result: 6 data rows, three repetitions for each of two redirection orders;
+   every row had exit status 0 and correctness result "correct". The generated
+   CSV was byte-for-byte identical to experiments/e1/results.csv. The review
+   used an isolated writable temporary output path and did not overwrite the
+   committed measured results.
+
+8. git diff --check
+   Exit status: 0
+   Result: no whitespace errors.
+
+Valgrind results
+----------------
+
+Valgrind was available. The parser, process-execution, and redirection test
+scripts completed their relevant memory and descriptor checks successfully.
+The redirection checks included --leak-check=full and --track-fds=yes for the
+shell and focused parent-redirection driver. No Valgrind failure was reported.
+
+Cleanup and limitations
+-----------------------
+
+The preliminary record experiments/e1/preliminary_test_verification.txt was
+preserved unchanged. The independent E1 reproduction used temporary output
+outside the repository. The project build artifacts were removed with
+make clean after verification. The tests do not constitute exhaustive
+allocation-failure coverage, and the known non-blocking limitation concerning
+independent propagation of an intermediate temporary-reservation close
+failure remains documented in the report.
