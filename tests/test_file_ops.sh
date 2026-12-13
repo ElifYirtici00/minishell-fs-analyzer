@@ -4,10 +4,15 @@
 # Usage:
 #   ./tests/test_file_ops.sh [driver_binary]
 
-set -u
+set -euo pipefail
 
-TMPDIR_TEST=$(mktemp -d /tmp/minishell_fileops_test.XXXXXX)
-trap 'rm -rf "$TMPDIR_TEST"' EXIT
+TMP_ROOT=${TMPDIR:-/tmp}
+if ! TMPDIR_TEST=$(mktemp -d "$TMP_ROOT/minishell_fileops_test.XXXXXX") ||
+   [ -z "$TMPDIR_TEST" ] || [ ! -d "$TMPDIR_TEST" ]; then
+    echo 'FAIL: could not create an isolated temporary directory' >&2
+    exit 1
+fi
+trap 'rm -rf -- "$TMPDIR_TEST"' EXIT
 
 DRIVER="${1:-$TMPDIR_TEST/file_ops_driver}"
 PASS=0
