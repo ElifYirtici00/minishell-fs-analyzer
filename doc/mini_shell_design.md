@@ -31,7 +31,7 @@ Student 1 is responsible for the shell loop, parsing, process creation, external
 - Parse words, quotes, and redirection tokens.
 - Validate syntax.
 - Recognize built-in project command names.
-- Invoke parent-process commands such as `myumask` through their proposed integration interface.
+- Invoke the parent-process `myumask` command through the file-operation interface.
 - Execute external commands with `fork()`, `execvp()`, and `waitpid()`.
 - Free all command memory.
 
@@ -169,7 +169,9 @@ For descriptor duplication, if source and destination are equal, no operation is
 
 ## 8. Parent-process built-in handling
 
-`myumask` is implemented by Student 3 in `file_ops.c`. Student 1 only recognizes the command, validates the shell-level command form, and invokes the proposed function in the parent shell process:
+`myumask` is implemented by Student 3 in `file_ops.c`. The shell recognizes
+the command and invokes the existing file-operation interface in the parent
+shell process:
 
 ```text
 myumask mask
@@ -177,7 +179,7 @@ myumask mask
 
 No no-argument behavior is introduced. The shell must not implement the umask operation itself.
 
-The proposed call is:
+The call is:
 
 ```c
 file_operations_run(argc, argv);
@@ -214,19 +216,21 @@ The command cleanup function must free every argument string, the argument array
 
 ### Saved-descriptor conflict rule
 
-Saved descriptors must not conflict with arbitrary `N>` destinations. Before saving, the shell determines the greatest descriptor mentioned by the command. Saved copies are requested above that value, so they cannot be overwritten by any destination in the current command.
+Instructor confirmation was not received for descriptor-copy allocation. The
+project owner selected a traditional `dup()`/`dup2()` approach; this is a
+project decision, not instructor approval. Before saving, the shell records the
+open/closed state of every unique destination and every descriptor referenced
+by a duplication redirection. Each open descriptor is copied with `dup()`.
+If `dup()` returns a descriptor mentioned by the command, that copy is kept
+temporarily so later `dup()` calls skip it. All such collision reservations are
+closed before redirections are applied. Consequently, a referenced descriptor
+that was originally closed remains classified as closed, and saved copies
+cannot be overwritten by the command's redirections. The implementation uses
+neither `F_DUPFD`, `F_DUPFD_CLOEXEC`, nor `dup3()`.
 
-The simple POSIX operation proposed for this is:
+## 10. Integration interfaces
 
-```c
-fcntl(open_fd, F_DUPFD, minimum_safe_fd)
-```
-
-`F_DUPFD` is included here as a technical point requiring confirmation that it is covered by the course and assignment. If it is not permitted, the team should agree on a simpler instructor-approved descriptor reservation method before implementation. `F_DUPFD_CLOEXEC`, `dup3()`, and other newer or more advanced variants are intentionally not proposed.
-
-## 10. Proposed integration interfaces
-
-The following interfaces are proposed and remain subject to confirmation by Students 2 and 3:
+The shell uses the following module interfaces:
 
 ```c
 int directory_run(int argc, char **argv);
@@ -264,13 +268,13 @@ The design covers:
 - descriptive errors;
 - memory and descriptor cleanup;
 - parent-process dispatch for `myumask`;
-- integration with the other modules through proposed interfaces.
+- integration with the other modules through their existing interfaces.
 
 Pipes, background commands, job control, variable expansion, and full shell compatibility remain outside the scope.
 
 ## 12. Incremental implementation plan
 
-1. Confirm shared structure definitions, command names, integration prototypes, and the permitted descriptor-saving API.
+1. Define shared structure definitions, command names, integration prototypes, and the permitted descriptor-saving API.
 2. Add only the minimal declarations to `shell.h` and `redirection.h`.
 3. Implement command allocation, dynamic storage, and cleanup.
 4. Implement quoted-word parsing, redirection recognition, and syntax validation.
@@ -278,7 +282,7 @@ Pipes, background commands, job control, variable expansion, and full shell comp
 6. Implement external execution with `fork()`, `execvp()`, and `waitpid()`.
 7. Connect parsing and execution through the `getline()` interactive loop.
 8. Implement parent descriptor saving, restoration, and failure cleanup for project commands.
-9. Add dispatch for the confirmed mandatory command names: `myls`, `mydu`, `mylink`, `mysymlink`, `myreadlink`, `mychmod`, `myumask`, `myunlink`, and `mycat_bench`.
+9. Add dispatch for the mandatory command names: `myls`, `mydu`, `mylink`, `mysymlink`, `myreadlink`, `mychmod`, `myumask`, `myunlink`, and `mycat_bench`.
 10. Run focused tests and review memory, descriptor, and process cleanup before integration.
 
 ## 13. Independent development components
@@ -299,7 +303,7 @@ The shell must not implement directory analysis, file operations, benchmarking, 
 
 ## 14. Team integration dependencies
 
-The following interfaces remain proposed until confirmed by Students 2 and 3:
+The integrated module interfaces are:
 
 ```c
 int directory_run(int argc, char **argv);
@@ -310,7 +314,8 @@ The shell will dispatch `myls` and `mydu` to `directory_run()`. It will dispatch
 
 Student 3 owns the implementation and argument validation of `myumask mask`. Student 1 only recognizes the mandatory command form and invokes `file_operations_run()` in the parent process so the file-operation module can change the process umask.
 
-Before integration, the team must confirm the function declarations, header location, command status convention, and exact command argument rules.
+The shell uses the module return statuses and argument validation supplied by
+these interfaces; it does not duplicate module implementations.
 
 ## 15. Testing strategy
 
@@ -322,11 +327,10 @@ Testing should use small focused test programs, shell sessions, and ordinary POS
 - **Parent commands:** temporary redirection for `myumask mask`, restoration after success, restoration after command failure, restoration after redirection failure, and originally closed descriptors.
 - **Memory and resources:** cleanup after parser errors and allocation failures, no command-data leaks after repeated commands, closure of temporary descriptors, and no child process left unreaped.
 
-## 16. Pending technical decisions
+## 16. Integration status
 
-- Confirm whether `fcntl(..., F_DUPFD, ...)` is permitted by the instructor or course materials. It remains unresolved until confirmation.
-- If `F_DUPFD` is not permitted, obtain approval for the proposed `dup()`-based relocation fallback before implementing it. The fallback must keep saved descriptors outside all current `N>` destinations and close intermediate copies safely.
-- Confirm the final header location and declarations for `directory_run()` and `file_operations_run()`.
-- Confirm the return-status convention and argument rules for the integrated commands.
+The command interfaces and return-status conventions are implemented by the
+directory and file-operation modules. The shell dispatches the mandatory
+commands through those interfaces while preserving external-command fallback.
 
 This document remains design-only. No C functionality is implemented here.

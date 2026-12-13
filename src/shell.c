@@ -1,5 +1,7 @@
 #define _POSIX_C_SOURCE 200809L
 
+#include "dir_manager.h"
+#include "file_ops.h"
 #include "redirection.h"
 #include "shell.h"
 
@@ -18,6 +20,66 @@ typedef struct {
     size_t length;
     size_t capacity;
 } StringBuilder;
+
+typedef enum {
+    PROJECT_COMMAND_EXTERNAL,
+    PROJECT_COMMAND_DIRECTORY,
+    PROJECT_COMMAND_FILE_OPERATION,
+    PROJECT_COMMAND_PARENT
+} ProjectCommandKind;
+
+static ProjectCommandKind project_command_kind(const char *name)
+{
+    if (name == NULL)
+        return PROJECT_COMMAND_EXTERNAL;
+
+    if (strcmp(name, "myls") == 0 || strcmp(name, "mydu") == 0)
+        return PROJECT_COMMAND_DIRECTORY;
+
+    if (strcmp(name, "myumask") == 0)
+        return PROJECT_COMMAND_PARENT;
+
+    if (strcmp(name, "mylink") == 0 ||
+        strcmp(name, "mysymlink") == 0 ||
+        strcmp(name, "myreadlink") == 0 ||
+        strcmp(name, "mychmod") == 0 ||
+        strcmp(name, "myunlink") == 0 ||
+        strcmp(name, "mycat_bench") == 0)
+        return PROJECT_COMMAND_FILE_OPERATION;
+
+    return PROJECT_COMMAND_EXTERNAL;
+}
+
+static int project_command_run(const Command *command,
+                               ProjectCommandKind kind)
+{
+    if (command->argc > INT_MAX) {
+        fprintf(stderr, "minishell: too many command arguments\n");
+        return -1;
+    }
+
+    if (kind == PROJECT_COMMAND_DIRECTORY)
+        return directory_run((int)command->argc, command->argv);
+
+    return file_operations_run((int)command->argc, command->argv);
+}
+
+static int shell_status(int status)
+{
+    return status < 0 ? 1 : status;
+}
+
+typedef struct {
+    const Command *command;
+} ParentCommandContext;
+
+static int run_parent_project_command(void *context)
+{
+    ParentCommandContext *parent_context = context;
+
+    return project_command_run(parent_context->command,
+                               PROJECT_COMMAND_PARENT);
+}
 
 static void set_error(char *error, size_t error_size,
                       const char *format, ...)
@@ -468,7 +530,8 @@ int shell_read_command(FILE *input, Command *command,
     return result == 0 ? 1 : -1;
 }
 
-static int execute_external(const Command *command)
+static int execute_child_command(const Command *command,
+                                 ProjectCommandKind kind)
 {
     pid_t child_pid;
     int status;
@@ -483,6 +546,14 @@ static int execute_external(const Command *command)
     if (child_pid == 0) {
         if (redirection_apply(command) != 0)
             _exit(126);
+
+        if (kind != PROJECT_COMMAND_EXTERNAL) {
+            int command_status = project_command_run(command, kind);
+
+            if (fflush(NULL) == EOF)
+                command_status = -1;
+            _exit(shell_status(command_status));
+        }
 
         execvp(command->argv[0], command->argv);
         fprintf(stderr, "minishell: %s: %s\n",
@@ -571,7 +642,20 @@ int shell_run(ShellState *state)
             continue;
         }
 
-        state->last_status = execute_external(&command);
+        ProjectCommandKind command_kind =
+            project_command_kind(command.argv[0]);
+
+        if (command_kind == PROJECT_COMMAND_PARENT) {
+            ParentCommandContext context = {.command = &command};
+
+            state->last_status = shell_status(
+                redirection_run_parent(&command,
+                                       run_parent_project_command,
+                                       &context));
+        } else {
+            state->last_status = execute_child_command(&command,
+                                                       command_kind);
+        }
         command_free(&command);
     }
 

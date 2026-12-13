@@ -1,0 +1,56 @@
+=== Mini-Shell Unified Test Suite ===
+Mode: partial
+Git commit: a8893944db9664d54731b79f27a31e80c5632742
+Temporary workspace: /tmp/minishell_suite.QlU2ax
+
+Building mini-shell...
+PASS: Warning-free compilation
+
+=== T01: External execution and child waiting ===
+PASS: External execution and child waiting
+SKIP: T02 - Redirection module pending
+SKIP: T03 - Redirection module pending
+SKIP: T04 - Redirection module pending
+SKIP: T05 - Redirection module pending
+
+=== T06: myls classification ===
+PASS: Standalone compilation
+PASS: File classification and ordering
+PASS: Default directory
+PASS: Empty directory
+PASS: Invalid directory
+PASS: Regular file as directory
+PASS: Invalid arguments
+PASS: Inaccessible directory
+PASS: Dynamic entry storage
+PASS: Memory cleanup
+All mandatory myls functional tests passed.
+PASS: myls classification
+
+=== T07: mydu traversal and hard links ===
+PASS: Standalone compilation
+PASS: Nested directories without hard links
+PASS: Hard link tracking and -n mode
+PASS: Counters and KiB output
+PASS: Default directory
+PASS: Empty directory
+PASS: Hidden files
+PASS: MiB output
+PASS: Invalid paths and arguments
+PASS: Deep tree with limited file descriptors
+PASS: Recoverable permission error
+PASS: Memory cleanup
+All executed mydu functional tests passed.
+PASS: mydu traversal and hard links
+SKIP: T08 - File operations module pending
+SKIP: T09 - File operations module pending
+SKIP: T10 - Benchmark module pending
+
+=== Final Results ===
+Passed: 3
+Failed: 0
+Skipped: 7
+Partial verification only.
+Final integration testing is still required.
+
+Exit status: 0

@@ -51,7 +51,8 @@ assert_status() {
 }
 
 gcc -Wall -Wextra -Wpedantic -Werror -Iinclude \
-    src/shell.c src/redirection.c src/main.c -o "$BIN"
+    src/shell.c src/redirection.c src/dir_manager.c src/file_ops.c \
+    src/main.c -o "$BIN"
 pass 'warning-free shell compilation'
 
 output=$(printf '%s\n' 'printf hello' 'exit' | "$BIN")

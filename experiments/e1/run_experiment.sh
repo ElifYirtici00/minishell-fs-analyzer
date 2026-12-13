@@ -35,7 +35,7 @@ run_scenario() {
         local stdout_file
         local stderr_file
         local output_file
-        local status
+        local status=0
         local captured_stdout
         local captured_stderr
         local captured_file
@@ -51,8 +51,6 @@ run_scenario() {
 
         printf '%s\n' "sh -c 'printf stdout; printf stderr >&2' $actual_redirections" exit |
             "$BIN" >"$stdout_file" 2>"$stderr_file" || status=$?
-        status=${status:-0}
-
         captured_stdout=$(<"$stdout_file")
         captured_stderr=$(<"$stderr_file")
         captured_file=''
