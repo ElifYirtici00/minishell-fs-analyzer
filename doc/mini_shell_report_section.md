@@ -1,136 +1,133 @@
 # Mini-Shell and Redirection Module
 
-## 1. Architecture and process execution
+## 1. Architecture and command execution
 
-The mini-shell reads command lines, parses arguments and mandatory redirections,
-executes external programs, and reports their status. Directory analysis, file
-operations, benchmarking, and `myumask` remain separate responsibilities until
-the planned project-command integration is completed. Pipes, background jobs,
-variable expansion, command substitution, wildcard expansion, and full POSIX
-shell compatibility are outside the current scope.
+The mini-shell is a deliberately small POSIX-style command interpreter. Its
+interactive loop in `src/shell.c` reads lines with `getline()`, ignores empty
+commands, parses non-empty commands, handles `exit` and `quit`, executes the
+command, stores its status, frees command storage, and continues until EOF or
+an input error. Parsing is left-to-right. Whitespace outside quotes separates
+words; single and double quotes preserve whitespace and are removed; adjacent
+quoted and unquoted segments form one argument. Unsupported shell features
+such as pipes, background jobs, expansion, command substitution, and wildcard
+expansion remain outside scope.
 
-The implementation is divided between the public structures in
-`include/shell.h`, parsing and the shell loop in `src/shell.c`, child-side
-redirection in `src/redirection.c`, and the entry point in `src/main.c`.
-`main()` initializes `ShellState` and calls `shell_run()`. The loop reads one
-line with `getline()`, parses it into a `Command`, ignores empty commands,
-handles `exit` and `quit`, executes other commands, records the status, frees
-the command, and continues until EOF or an input failure.
+Each `Command` contains a NULL-terminated `argv` and a separate ordered array
+of `Redirection` records. Consequently, redirection operators and operands do
+not become command arguments, while their original order is retained. Syntax
+errors are reported without forking, command memory is released on both
+success and failure, and the shell continues after recoverable parse or
+command errors.
 
-External execution uses `fork()`. The child applies its ordered redirections
-and calls `execvp()`. A redirection failure exits with status 126; an
-`execvp()` failure exits with status 127. The parent waits with `waitpid()`
-and retries an interrupted wait. Normal exit status is returned with
-`WEXITSTATUS`; a signal-terminated child is represented as 128 plus the signal
-number. Syntax errors and child failures are reported while allowing later
-commands to run. Because external redirections are applied only after
-`fork()`, they cannot change the shell parent’s descriptors.
+External commands use `fork()`, child-side redirection, `execvp()`, and
+`waitpid()`. The child exits with 126 for a redirection failure and 127 for an
+`execvp()` failure; ordinary exit statuses are propagated, and signal
+termination is represented as 128 plus the signal number. The parent waits
+before reading the next command, so no child is left unreaped.
 
-Project-command dispatch and parent-process descriptor save/restore are not
-implemented in this revision. They must not be presented as completed features.
+The integrated dispatcher recognizes all nine required project commands:
 
-## 2. Command parsing and ownership
+| Interface | Commands | Process |
+|---|---|---|
+| `directory_run()` | `myls`, `mydu` | child |
+| `file_operations_run()` | `mylink`, `mysymlink`, `myreadlink`, `mychmod`, `myunlink`, `mycat_bench` | child |
+| `file_operations_run()` | `myumask` | parent |
 
-`command_parse()` scans input from left to right. Whitespace outside quotes
-separates words. Single and double quotes preserve characters, including
-whitespace, and the quote characters are removed. Quoted and unquoted segments
-may be adjacent, and quoted empty arguments are retained. The parser builds a
-NULL-terminated `argv` array and a separate ordered redirection array; each
-redirection operator and operand is therefore excluded from `argv`.
+Child project commands use the same redirection and wait path as external
+commands. Their standard streams are flushed before `_exit()` so buffered
+module output is delivered. `myumask` runs in the shell process through
+`redirection_run_parent()`, allowing its changed process umask to affect later
+children. Its module validation and status are not duplicated by the shell.
+Unknown names retain normal external-command behavior.
 
-The supported forms are `<`, `>`, `>>`, `2>`, decimal-descriptor output such as
-`3>file`, and `2>&1`. The parser rejects unmatched quotes, missing operands,
-unsupported descriptor forms, malformed duplication syntax, oversized
-descriptors, and unsupported operators. Redirection characters inside quoted
-words are treated as ordinary characters. Empty or whitespace-only input
-produces an empty command without forking.
+## 2. Redirection design
 
-`command_free()` releases argument strings, the argument vector, redirection
-paths, and the redirection array. Parser and input failure paths release
-partially constructed command data and the temporary `getline()` buffer.
-These are code-level ownership guarantees; the automated evidence for the
-tested cleanup paths is recorded separately below.
+Child redirections are applied in stored left-to-right order. The
+implementation supports input (`<`), truncating output (`>`), appending output
+(`>>`), standard-error output, descriptor duplication (`2>&1`), and arbitrary
+decimal output descriptors such as `3>` and `9>`. Files are opened with the
+appropriate POSIX flags and then installed with `dup2()`. Temporary open
+descriptors are closed unless `open()` returned the requested destination
+itself. A child failure cannot alter the shell parent's descriptors.
 
-## 3. Redirection design
+For the parent-side `myumask` path, the implementation first records every
+unique destination and every descriptor referenced as a duplication source.
+It determines each descriptor's original open/closed state before allocating
+backups. Each originally open descriptor is saved exactly once with `dup()`.
+Because `dup()` chooses the lowest available descriptor, a returned backup
+that is mentioned by the command is retained temporarily; subsequent `dup()`
+calls then skip the reservation and obtain a safe backup. All collision
+reservations are closed before applying redirections. This is a traditional
+`dup()`/`dup2()` project decision; instructor approval was not received. The
+implementation does not use `F_DUPFD`, `F_DUPFD_CLOEXEC`, or `dup3()`.
 
-`redirection_apply()` processes records in their original left-to-right order.
-Input uses `open(path, O_RDONLY)` and duplicates the descriptor to fd 0.
-`>` uses `O_WRONLY | O_CREAT | O_TRUNC`, `>>` uses
-`O_WRONLY | O_CREAT | O_APPEND`, and both duplicate the opened descriptor to
-the requested target. New files use mode 0666 subject to the process umask.
-`2>&1` performs `dup2(1, 2)`. `open()`, `dup2()`, and relevant `close()` calls
-are checked; temporary descriptors are closed after duplication, while a
-descriptor already equal to its requested target is retained.
+After all backups succeed, redirections are applied in their original order
+and the callback is invoked only after successful setup. Output buffered by
+the shell is flushed before parent redirection, and callback output is flushed
+before restoration. Open descriptors are restored with `dup2()`; descriptors
+that were originally closed are closed again. Saved descriptors and temporary
+reservations are cleaned up on success, callback failure, partial setup
+failure, and descriptor-saving failure. Restoration is attempted for all
+saved records even if an individual restoration operation fails, and failures
+are reported. A known non-blocking limitation is that an intermediate
+temporary-reservation close failure is reported but is not independently
+returned as the final status.
 
-The child-only boundary also explains the two E1 scenarios. With
-`>out.txt 2>&1`, stdout is first changed to `out.txt`, and stderr is then
-duplicated from that new stdout destination, so both streams reach the file.
-With `2>&1 >out.txt`, stderr first receives the original stdout destination;
-the later output redirection changes stdout only. Thus stdout reaches
-`out.txt`, while stderr remains at the original stdout destination.
+## 3. E1 redirection-order experiment
 
-## 4. Testing and experimental evidence
-
-The parser, process-execution, and redirection suites were rerun on
-2026-12-09 (Europe/Istanbul) at implementation commit
-`64e59cb9ad19da2118e28a2ab40d3b9294005b24`. The exact commands, exit statuses,
-summaries, Valgrind results, and intentionally skipped pending checks are
-recorded in `experiments/e1/preliminary_test_verification.txt`.
-
-The suites exercise parsing, quotation handling, malformed syntax, process
-status propagation, recovery after errors, standard and arbitrary-descriptor
-redirection, ordering, child descriptor isolation, and selected memory and
-descriptor cleanup paths. They do not constitute comprehensive allocation-
-failure or input-error testing. Parent-process descriptor save/restore remains
-explicitly skipped pending the planned integration decision.
-
-## 5. E1 methodology and results
-
-E1 addresses **RQ1: How does left-to-right redirection ordering affect the
-destinations of stdout and stderr?** **H4** predicts that
-`command > out.txt 2>&1` sends both streams to `out.txt`, whereas
-`command 2>&1 > out.txt` sends stdout to `out.txt` and stderr to the original
-stdout destination.
-
-The tested command was `sh -c 'printf stdout; printf stderr >&2'`. The
-independent variable was the order of the two redirections. The executable,
-command, input sequence, temporary-directory method, capture method, and three
-repetitions per scenario were controlled. The recorded environment was Linux
-under WSL2, kernel `6.18.33.2-microsoft-standard-WSL2`, GCC 11.4.0, Bash
-5.1.16, and ext4. The recorded run identified an Intel Core Ultra 9 285H with
-one logical processor visible; an independent review environment exposed 16.
-This historical visibility discrepancy cannot be reconstructed from the
-available record.
-
-From the repository root, the experiment is reproduced with:
+E1 answers RQ1: **How does left-to-right redirection ordering affect the
+destinations of stdout and stderr?** H4 predicts different destinations for
+the two orderings because `2>&1` copies the descriptor state that exists at
+that point in the sequence. The tested command was:
 
 ```sh
-make
-./experiments/e1/run_experiment.sh
+sh -c 'printf stdout; printf stderr >&2'
 ```
 
-**Table 1. Recorded E1 observations by redirection order.** The capture
-columns refer to the shell’s separate stdout and stderr files.
+From the repository root, the reproducible commands are:
 
-| Scenario | Redirection order | Captured stdout | Captured stderr | `out.txt` | Exit status | Runs |
-|---|---|---|---|---|---:|---:|
-| A | `> out.txt 2>&1` | empty | empty | `stdoutstderr` | 0 | 1–3 |
-| B | `2>&1 > out.txt` | `stderr` | empty | `stdout` | 0 | 1–3 |
+```sh
+make clean && make
+RESULTS_FILE=/tmp/e1-results.csv ./experiments/e1/run_experiment.sh
+```
 
-These are the six rows recorded in `experiments/e1/results.csv`: three
-identical correct rows for each scenario. Every run matched the expected
-destination pattern and returned status 0. Therefore RQ1 is answered for this
-command, these two orders, the recorded implementation revision, and this
-setup. H4 is supported as preliminary evidence, not as a claim about
-untested commands, environments, or future integrated implementations.
+The runner performed three independent repetitions of each order. The final
+integrated CSV contains six successful observations; every run returned 0
+and matched the expected byte content:
 
-## 6. Limitations and pending work
+| Case | Order | Original stdout | Original stderr | `out.txt` |
+|---|---|---|---|---|
+| A | `> out.txt 2>&1` | empty | empty | `stdoutstderr` |
+| B | `2>&1 > out.txt` | `stderr` | empty | `stdout` |
 
-Parent-process descriptor save/restore is pending implementation and instructor
-confirmation. Project-command integration is incomplete, so the final report
-must not present the proposed `directory_run()` or `file_operations_run()`
-dispatch as implemented. E1 is preliminary and must be reproduced against the
-final integrated implementation after Issues #19 and #24 are complete. The
-historical CPU visibility discrepancy must remain explicitly separated from
-the current review environment. This contribution therefore remains
-preliminary for later incorporation into the team report.
+The fresh reproduction on 2026-12-14 used implementation revision
+`a589778f6260d9d87f118592ac705624da3fa611`, Linux WSL2 kernel
+`6.18.33.2-microsoft-standard-WSL2`, GCC 11.4.0, Bash 5.1.16, and the
+repository filesystem reported as `ext2/ext3`. Its generated CSV was
+byte-for-byte identical to `experiments/e1/results.csv`. The historical
+preliminary verification record is preserved unchanged; final verification
+commands and results are in `experiments/e1/final_test_verification.txt`.
+
+These observations support H4 for this command and these two orders. In Case
+A, stdout is redirected first and stderr duplicates the new stdout descriptor,
+so both strings enter the file. In Case B, stderr first duplicates the
+original stdout descriptor; changing stdout afterward does not change stderr,
+so `stderr` remains in the original stdout capture while `stdout` enters the
+file. The conclusion is limited to the tested implementation and scenarios;
+it is not a claim about untested shell features or environments.
+
+## 4. Verification and limitations
+
+The final verification included a warning-free clean build, parser tests (47
+PASS checks), process-execution tests (15 passed), redirection tests (39
+passed), command-integration tests (42 passed), and the complete unified suite
+(10 groups passed, 0 failed, 0 skipped). Relevant Valgrind memory and
+descriptor checks embedded in the parser, process, and redirection suites
+also passed. The complete command log, revision, date, and environment note
+are recorded in `experiments/e1/final_test_verification.txt`.
+
+The module intentionally does not provide pipes, background execution,
+expansion, job control, or full POSIX-shell compatibility. Tests cannot claim
+exhaustive allocation-failure coverage. Cleanup failures for intermediate
+collision reservations are reported but are subject to the non-blocking
+status-propagation limitation described above.
