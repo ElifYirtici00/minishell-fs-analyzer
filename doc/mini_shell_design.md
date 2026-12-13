@@ -214,15 +214,17 @@ The command cleanup function must free every argument string, the argument array
 
 ### Saved-descriptor conflict rule
 
-Saved descriptors must not conflict with arbitrary `N>` destinations. Before saving, the shell determines the greatest descriptor mentioned by the command. Saved copies are requested above that value, so they cannot be overwritten by any destination in the current command.
-
-The simple POSIX operation proposed for this is:
-
-```c
-fcntl(open_fd, F_DUPFD, minimum_safe_fd)
-```
-
-`F_DUPFD` is included here as a technical point requiring confirmation that it is covered by the course and assignment. If it is not permitted, the team should agree on a simpler instructor-approved descriptor reservation method before implementation. `F_DUPFD_CLOEXEC`, `dup3()`, and other newer or more advanced variants are intentionally not proposed.
+Instructor confirmation was not received for descriptor-copy allocation. The
+project owner selected a traditional `dup()`/`dup2()` approach; this is a
+project decision, not instructor approval. Before saving, the shell records the
+open/closed state of every unique destination and every descriptor referenced
+by a duplication redirection. Each open descriptor is copied with `dup()`.
+If `dup()` returns a descriptor mentioned by the command, that copy is kept
+temporarily so later `dup()` calls skip it. All such collision reservations are
+closed before redirections are applied. Consequently, a referenced descriptor
+that was originally closed remains classified as closed, and saved copies
+cannot be overwritten by the command's redirections. The implementation uses
+neither `F_DUPFD`, `F_DUPFD_CLOEXEC`, nor `dup3()`.
 
 ## 10. Proposed integration interfaces
 
@@ -322,11 +324,11 @@ Testing should use small focused test programs, shell sessions, and ordinary POS
 - **Parent commands:** temporary redirection for `myumask mask`, restoration after success, restoration after command failure, restoration after redirection failure, and originally closed descriptors.
 - **Memory and resources:** cleanup after parser errors and allocation failures, no command-data leaks after repeated commands, closure of temporary descriptors, and no child process left unreaped.
 
-## 16. Pending technical decisions
+## 16. Remaining integration decisions
 
-- Confirm whether `fcntl(..., F_DUPFD, ...)` is permitted by the instructor or course materials. It remains unresolved until confirmation.
-- If `F_DUPFD` is not permitted, obtain approval for the proposed `dup()`-based relocation fallback before implementing it. The fallback must keep saved descriptors outside all current `N>` destinations and close intermediate copies safely.
-- Confirm the final header location and declarations for `directory_run()` and `file_operations_run()`.
-- Confirm the return-status convention and argument rules for the integrated commands.
+- Confirm the final header location and declarations for `directory_run()` and
+  `file_operations_run()`.
+- Confirm the return-status convention and argument rules for the integrated
+  commands.
 
 This document remains design-only. No C functionality is implemented here.

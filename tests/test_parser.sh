@@ -40,7 +40,7 @@ assert_exact() {
 }
 
 gcc -Wall -Wextra -Wpedantic -Werror -Iinclude \
-    src/shell.c tests/parser_main.c -o "$BIN"
+    src/shell.c src/redirection.c tests/parser_main.c -o "$BIN"
 
 assert_contains "$(run_parser '')" 'ARGC=0' \
     'empty input'
