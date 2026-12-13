@@ -1,0 +1,7 @@
+Scenario,Run number,Redirection order,Captured stdout,Captured stderr,Output file contents,Exit status,Correctness result
+"A",1,"> out.txt 2>&1","","","stdoutstderr",0,"correct"
+"A",2,"> out.txt 2>&1","","","stdoutstderr",0,"correct"
+"A",3,"> out.txt 2>&1","","","stdoutstderr",0,"correct"
+"B",1,"2>&1 > out.txt","stderr","","stdout",0,"correct"
+"B",2,"2>&1 > out.txt","stderr","","stdout",0,"correct"
+"B",3,"2>&1 > out.txt","stderr","","stdout",0,"correct"
