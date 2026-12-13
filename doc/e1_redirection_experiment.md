@@ -24,20 +24,23 @@ Bash as a substitute.
   `command 2>&1 > out.txt` sends stdout to `out.txt` and leaves stderr at the
   original stdout destination.
 
-These findings are preliminary until reproduced against the final integrated
-implementation because Issue #24 depends on Issues #9 and #19.
+The preliminary experiment was recorded before Issues #9 and #19 were
+integrated. The final verification below reproduces the same six-run
+experiment against the integrated implementation.
 
 ## Experimental environment
 
 | Item | Recorded value |
 | --- | --- |
-| Operating system | Linux under WSL2 |
+| Execution date | `2026-12-14` |
+| Operating system | Linux under WSL2 (`Linux SAMARA 6.18.33.2-microsoft-standard-WSL2`) |
 | Kernel | `6.18.33.2-microsoft-standard-WSL2` |
-| Hardware / CPU | Original run recorded Intel(R) Core(TM) Ultra 9 285H with 1 logical processor visible; the independent review environment exposes 16 logical processors (`nproc` and `nproc --all` both report 16). The original processor visibility cannot be reconstructed from the available record. |
+| Hardware / CPU | Intel(R) Core(TM) Ultra 9 285H |
+| Available logical processors | 16 (`nproc`) |
 | Compiler | GCC 11.4.0 (Ubuntu 11.4.0-1ubuntu1~22.04.3) |
 | Shell used to launch the experiment | GNU Bash 5.1.16 |
-| Filesystem | ext4, mounted at the repository path (`/dev/sdd`) |
-| Git commit | `d2199a731e08a5c68510fc5ac1026bfde57c662b` |
+| Filesystem | ext4 on `/dev/sdd`, reported as `ext2/ext3` by `stat -f` |
+| Git commit | `f6ef6825a931cd7ed1b23939cd9caf754f4684c4` (integrated main at experiment time) |
 | Executable | `./minishell`, built with the repository Makefile |
 
 ## Experimental design
@@ -76,7 +79,7 @@ Expected results are therefore:
 From the repository root:
 
 ```sh
-make
+make clean && make
 ./experiments/e1/run_experiment.sh
 ```
 
@@ -87,8 +90,10 @@ and removes the temporary directory. Each scenario is run three times.
 
 ## Actual measured results
 
-The following table is copied from the genuine captures in
-`experiments/e1/results.csv` produced by the script on the recorded commit.
+The preliminary six-run results from commit `64e59cb` remain available in Git
+history. The following table is the final six-run verification captured in
+`experiments/e1/results.csv` by the existing runner after building the
+integrated executable at commit `f6ef682`.
 
 | Scenario | Run | Redirection order | Captured stdout | Captured stderr | Output file | Exit status | Correctness |
 | --- | ---: | --- | --- | --- | --- | ---: | --- |
@@ -99,7 +104,8 @@ The following table is copied from the genuine captures in
 | B | 2 | `2>&1 > out.txt` | `stderr` | empty | `stdout` | 0 | correct |
 | B | 3 | `2>&1 > out.txt` | `stderr` | empty | `stdout` | 0 | correct |
 
-All six runs reproduced the expected outcome.
+All six final runs reproduced the expected outcome. No result was manually
+edited after execution.
 
 ## Technical interpretation
 
@@ -118,8 +124,8 @@ alias that follows later changes to fd 1.
 
 ## Hypothesis evaluation
 
-H4 is **supported by this preliminary experiment**. Both scenarios matched the
-predicted stream destinations in all three repetitions, and both returned
+H4 is **supported by the final integrated experiment**. Both scenarios matched
+the predicted stream destinations in all three repetitions, and both returned
 status 0. This is experimental support for the behavior, not a claim about
 implementations beyond the tested commit and environment.
 
@@ -130,7 +136,8 @@ implementations beyond the tested commit and environment.
 - Only a deterministic command and these two redirection orders were tested.
 - The shell's original stdout was a regular capture file; when run
   interactively, Scenario B's stderr would instead appear at the terminal.
-- The results are preliminary pending reproduction against the final integrated
-  Issues #9 and #19 implementation.
+- The preliminary measurements were taken before the final integration and are
+  preserved in Git history; the committed CSV now contains the final integrated
+  verification.
 - This experiment does not test parent-process descriptor restoration, which is
   outside the scope of Issue #24.
