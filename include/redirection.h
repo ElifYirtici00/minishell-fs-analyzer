@@ -3,13 +3,18 @@
 
 #include "shell.h"
 
-/*
- * Apply command redirections in the child process, in stored order.
- * Returns 0 on success and -1 after reporting a system-call failure.
- *
- * Parent-process save/restore is intentionally not exposed here until the
- * instructor approves a descriptor-copy allocation mechanism.
- */
+/* Apply command redirections in the child process, in stored order. */
 int redirection_apply(const Command *command);
+
+/*
+ * Execute a parent-process command with temporary redirections.  The callback
+ * is called only after all redirections have been applied.  Its return value
+ * is returned when restoration succeeds; -1 reports setup or restoration
+ * failure.
+ */
+typedef int (*ParentCommandCallback)(void *context);
+int redirection_run_parent(const Command *command,
+                           ParentCommandCallback callback,
+                           void *context);
 
 #endif

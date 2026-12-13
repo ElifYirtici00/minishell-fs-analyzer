@@ -49,7 +49,8 @@ assert_contains() {
 }
 
 gcc -Wall -Wextra -Wpedantic -Werror -Iinclude \
-    src/shell.c src/redirection.c src/main.c -o "$BIN"
+    src/shell.c src/redirection.c src/dir_manager.c src/file_ops.c \
+    src/main.c -o "$BIN"
 gcc -Wall -Wextra -Wpedantic -Werror -Iinclude \
     src/redirection.c tests/redirection_driver.c -o "$DRIVER"
 pass 'warning-free redirection compilation'
@@ -149,8 +150,65 @@ exec 3>&-
 assert_file_exact 'open returning destination descriptor is preserved' \
     "$open_destination" 'open-destination'
 
-echo 'SKIP: parent descriptor save/restore tests blocked pending instructor approval'
-echo 'SKIP: parent restoration of originally closed descriptors is blocked'
+parent_output="$TMP_DIR/parent-output"
+printf 'sentinel\n' > "$TMP_DIR/parent-stdout"
+"$DRIVER" parent-success "$parent_output" > "$TMP_DIR/parent-stdout"
+assert_file_exact 'parent output redirection reaches callback' "$parent_output" \
+    'callback'
+assert_file_exact 'parent descriptors restore after success' \
+    "$TMP_DIR/parent-stdout" 'restored'
+
+set +e
+"$DRIVER" parent-failure "$TMP_DIR/parent-failure" > "$TMP_DIR/failure-stdout"
+parent_failure_status=$?
+set -e
+if [ "$parent_failure_status" -eq 0 ]; then
+    pass 'parent command failure is returned after restoration'
+else
+    fail 'parent command failure status was not preserved'
+fi
+assert_file_exact 'parent restoration follows command failure' \
+    "$TMP_DIR/failure-stdout" 'restored'
+
+"$DRIVER" partial-failure "$TMP_DIR/partial" "$TMP_DIR/missing" \
+    > "$TMP_DIR/partial-stdout" 2> "$TMP_DIR/partial-stderr"
+assert_file_exact 'partial parent redirection restores stdout' \
+    "$TMP_DIR/partial-stdout" 'restored'
+assert_file_exact 'partial parent redirection does not invoke callback' \
+    "$TMP_DIR/partial" ''
+assert_contains 'partial parent failure reports an error' \
+    "$(cat "$TMP_DIR/partial-stderr")" 'minishell:'
+
+"$DRIVER" closed-restore "$TMP_DIR/closed-parent" > "$TMP_DIR/closed-stdout"
+assert_file_exact 'originally closed descriptor is restored closed' \
+    "$TMP_DIR/closed-stdout" 'closed'
+assert_file_exact 'closed parent descriptor receives callback output' \
+    "$TMP_DIR/closed-parent" 'callback'
+
+"$DRIVER" same-target "$TMP_DIR/same-first" "$TMP_DIR/same-second" \
+    > "$TMP_DIR/same-stdout"
+assert_file_exact 'multiple redirections leave first destination empty' \
+    "$TMP_DIR/same-first" ''
+assert_file_exact 'multiple redirections use final destination' \
+    "$TMP_DIR/same-second" 'callback'
+assert_file_exact 'same-target restoration succeeds' \
+    "$TMP_DIR/same-stdout" 'restored'
+
+"$DRIVER" collision ignored > "$TMP_DIR/collision-stdout"
+assert_file_exact 'backup descriptor collision is avoided' \
+    "$TMP_DIR/collision-stdout" 'collision'
+"$DRIVER" closed-duplicate > "$TMP_DIR/closed-duplicate-stdout" \
+    2> "$TMP_DIR/closed-duplicate-stderr"
+pass 'closed duplication references remain closed after failure'
+"$DRIVER" allocation-failure > "$TMP_DIR/allocation-stdout" \
+    2> "$TMP_DIR/allocation-stderr"
+assert_contains 'descriptor allocation failure is reported' \
+    "$(cat "$TMP_DIR/allocation-stderr")" 'save descriptor'
+"$DRIVER" buffered "$TMP_DIR/buffered" > "$TMP_DIR/buffered-stdout"
+assert_file_exact 'buffered parent output is flushed before restoration' \
+    "$TMP_DIR/buffered" 'buffered'
+assert_file_exact 'buffered parent restoration returns stdout' \
+    "$TMP_DIR/buffered-stdout" 'restored'
 
 if command -v valgrind >/dev/null 2>&1; then
     printf '%s\n' "printf valgrind > $TMP_DIR/vg-output" 'exit' |
@@ -162,6 +220,9 @@ if command -v valgrind >/dev/null 2>&1; then
     valgrind --quiet --leak-check=full --track-fds=yes \
         --errors-for-leak-kinds=all --error-exitcode=99 \
         "$DRIVER" equal-closed >/dev/null 2>/dev/null
+    valgrind --quiet --leak-check=full --track-fds=yes \
+        --errors-for-leak-kinds=all --error-exitcode=99 \
+        "$DRIVER" collision ignored >/dev/null
     pass 'Valgrind memory and descriptor checks'
 else
     echo 'SKIP: Valgrind is not installed'
