@@ -25,8 +25,9 @@ gcc -Wall -Wextra -Wpedantic -Werror -Iinclude \
     echo "CPU: $(grep -m1 'model name' /proc/cpuinfo 2>/dev/null | cut -d: -f2- | xargs || true)"
     echo "Filesystem: $(df -T "$TMP" | tail -n 1)"
     echo "Source bytes: $(stat -c %s "$SRC")"
-    echo "Timing: /usr/bin/time; real=user wall-clock, user=process user CPU, sys=process system CPU"
-    echo "Timing scope: complete driver invocation, including output close and byte-for-byte verification"
+    echo "Timing: /usr/bin/time; real=wall-clock, user=process user CPU, sys=process system CPU"
+    echo "Timing scope: complete file_ops_driver invocation; includes process startup, destination setup, copy through output close, and bench_copy byte-for-byte verification"
+    echo "Post-timing verification: a second byte-for-byte verification is performed by the runner after the timed invocation"
 } > "$ENV"
 
 echo "method,buffer_bytes,repetition,real_s,user_s,sys_s,verified" > "$CSV"
