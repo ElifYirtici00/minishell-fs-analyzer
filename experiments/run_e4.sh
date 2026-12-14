@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reproducible E4 runner. Requires the file-operations module from PR #15.
+# Reproducible E4 runner. Run from any directory inside the repository.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -25,10 +25,9 @@ gcc -Wall -Wextra -Wpedantic -Werror -Iinclude \
     echo "CPU: $(grep -m1 'model name' /proc/cpuinfo 2>/dev/null | cut -d: -f2- | xargs || true)"
     echo "Filesystem: $(df -T "$TMP" | tail -n 1)"
     echo "Source bytes: $(stat -c %s "$SRC")"
-    echo "Timing: /usr/bin/time; real=wall-clock, user=process user CPU, sys=process system CPU"
-    echo "Timing scope: bench_copy copy phase only; starts immediately before the copy method and stops after output close"
-    echo "Verification: bench_copy performs byte-for-byte verification after the timer stops; the runner repeats verification after the timed invocation"
-    echo "Note: /usr/bin/time also records process-level real/user/sys totals; these include driver startup and are retained as external timing data"
+    echo "Timing: CLOCK_MONOTONIC for real time; getrusage(RUSAGE_SELF) for user/system CPU time"
+    echo "Timing scope: copy method only; timer stops after output close and before byte-for-byte verification"
+    echo "Verification: bench_copy verifies output after timing; runner performs a second byte-for-byte verification"
 } > "$ENV"
 
 echo "method,buffer_bytes,repetition,real_s,user_s,sys_s,bytes_out,verified" > "$CSV"
@@ -36,33 +35,47 @@ echo "method,buffer_bytes,repetition,real_s,user_s,sys_s,bytes_out,verified" > "
 run_case() {
     local method="$1" label="$2" buffer="$3" repetition="$4"
     local target="$TMP/out-${method}-${buffer}-${repetition}"
-    local timing rc tag real user sys bytes verified
+    local output rc tag real user sys bytes verified
+
     set +e
-    timing=$("$DRIVER" --bench-copy "$SRC" "$target" "$method" "$buffer" 2>"$TMP/run.err")
+    output=$("$DRIVER" --bench-copy "$SRC" "$target" "$method" "$buffer" 2>"$TMP/run.err")
     rc=$?
     set -e
+
     if [ "$rc" -ne 0 ]; then
         cat "$TMP/run.err" >&2
         echo "Benchmark failed: $label buffer=$buffer repetition=$repetition" >&2
         return 1
     fi
-    if ! "$DRIVER" --verify "$SRC" "$target" >/dev/null; then
-        echo "Verification failed: $label buffer=$buffer repetition=$repetition" >&2
+
+    IFS=, read -r tag real user sys bytes verified <<< "$output"
+    if [ "$tag" != "RESULT" ] || [ "$verified" != "1" ]; then
+        echo "Invalid benchmark result: $output" >&2
         return 1
     fi
-    IFS=, read -r real user sys < "$TMP/time.txt"
-    printf '%s,%s,%s,%s,%s,%s,yes\n' "$label" "$buffer" "$repetition" "$real" "$user" "$sys" >> "$CSV"
+
+    if ! "$DRIVER" --verify "$SRC" "$target" >/dev/null; then
+        echo "Post-run verification failed: $label buffer=$buffer repetition=$repetition" >&2
+        return 1
+    fi
+
+    printf '%s,%s,%s,%s,%s,%s,%s,yes\\n' \
+        "$label" "$buffer" "$repetition" "$real" "$user" "$sys" "$bytes" >> "$CSV"
 }
 
-# Method 0 and 2 have no user-selected transfer buffer; use one run configuration.
+# Byte-level read/write and fgetc/fputc do not use a configurable block size.
 for repetition in 1 2 3; do
     run_case 0 byte-read-write 1 "$repetition"
     run_case 2 fgetc-fputc 1 "$repetition"
 done
 
-# Methods 1 and 3 are measured at each required buffer size.
+# Buffered read/write and fread/fwrite use every required buffer size.
 for method in 1 3; do
-    if [ "$method" -eq 1 ]; then label=buffered-read-write; else label=fread-fwrite; fi
+    if [ "$method" -eq 1 ]; then
+        label=buffered-read-write
+    else
+        label=fread-fwrite
+    fi
     for buffer in 128 1024 8192 65536; do
         for repetition in 1 2 3; do
             run_case "$method" "$label" "$buffer" "$repetition"
@@ -70,9 +83,25 @@ for method in 1 3; do
     done
 done
 
-awk -F, 'BEGIN { OFS=","; print "method","buffer_bytes","runs","mean_real_s","mean_user_s","mean_sys_s" }
-NR>1 { key=$1 OFS $2; n[key]++; r[key]+=$4; u[key]+=$5; s[key]+=$6 }
-END { for (key in n) { split(key,a,OFS); printf "%s,%s,%d,%.6f,%.6f,%.6f\n",a[1],a[2],n[key],r[key]/n[key],u[key]/n[key],s[key]/n[key] } }' "$CSV" > "$MEANS"
+awk -F, 'BEGIN {
+    OFS=","
+    print "method","buffer_bytes","runs","mean_real_s","mean_user_s","mean_sys_s","bytes_out"
+}
+NR > 1 {
+    key=$1 OFS $2
+    n[key]++
+    real[key]+=$4
+    user[key]+=$5
+    sys[key]+=$6
+    bytes[key]+=$7
+}
+END {
+    for (key in n) {
+        split(key, fields, OFS)
+        printf "%s,%s,%d,%.9f,%.9f,%.9f,%.0f\\n", fields[1], fields[2], n[key], \
+            real[key]/n[key], user[key]/n[key], sys[key]/n[key], bytes[key]/n[key]
+    }
+}' "$CSV" > "$MEANS"
 
 echo "E4 raw data: $CSV"
 echo "E4 means: $MEANS"
