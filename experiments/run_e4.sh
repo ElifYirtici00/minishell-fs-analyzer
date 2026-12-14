@@ -26,8 +26,9 @@ gcc -Wall -Wextra -Wpedantic -Werror -Iinclude \
     echo "Filesystem: $(df -T "$TMP" | tail -n 1)"
     echo "Source bytes: $(stat -c %s "$SRC")"
     echo "Timing: /usr/bin/time; real=wall-clock, user=process user CPU, sys=process system CPU"
-    echo "Timing scope: complete file_ops_driver invocation; includes process startup, destination setup, copy through output close, and bench_copy byte-for-byte verification"
-    echo "Post-timing verification: a second byte-for-byte verification is performed by the runner after the timed invocation"
+    echo "Timing scope: bench_copy copy phase only; starts immediately before the copy method and stops after output close"
+    echo "Verification: bench_copy performs byte-for-byte verification after the timer stops; the runner repeats verification after the timed invocation"
+    echo "Note: /usr/bin/time also records process-level real/user/sys totals; these include driver startup and are retained as external timing data"
 } > "$ENV"
 
 echo "method,buffer_bytes,repetition,real_s,user_s,sys_s,verified" > "$CSV"
