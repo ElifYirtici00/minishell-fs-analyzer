@@ -59,7 +59,7 @@ run_case() {
         return 1
     fi
 
-    printf '%s,%s,%s,%s,%s,%s,%s,yes\\n' \
+    printf '%s,%s,%s,%s,%s,%s,%s,yes\n' \
         "$label" "$buffer" "$repetition" "$real" "$user" "$sys" "$bytes" >> "$CSV"
 }
 
@@ -98,7 +98,7 @@ NR > 1 {
 END {
     for (key in n) {
         split(key, fields, OFS)
-        printf "%s,%s,%d,%.9f,%.9f,%.9f,%.0f\\n", fields[1], fields[2], n[key], \
+        printf "%s,%s,%d,%.9f,%.9f,%.9f,%.0f\n", fields[1], fields[2], n[key], \
             real[key]/n[key], user[key]/n[key], sys[key]/n[key], bytes[key]/n[key]
     }
 }' "$CSV" > "$MEANS"
