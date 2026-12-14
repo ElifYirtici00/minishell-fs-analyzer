@@ -33,10 +33,26 @@ test_file_operations() {
             'myumask 0022' \
             'touch normal.txt' || return 1
 
-        [[ "$(stat -c '%a' restricted.txt)" == "600" ]] ||
+        [[ "$(stat -c '%a' restricted.txt)" == "600" ]] || \
             return 1
 
-        [[ "$(stat -c '%a' normal.txt)" == "644" ]]
+        [[ "$(stat -c '%a' normal.txt)" == "644" ]] || return 1
+
+        # Built-in stdout redirection and append.
+        shell_input 'myreadlink symlink.txt > redirected.txt' || return 1
+        shell_input 'myreadlink symlink.txt >> redirected.txt' || return 1
+        [[ "$(wc -l < redirected.txt)" -eq 2 ]] || return 1
+        grep -Fq 'symlink.txt -> original.txt' redirected.txt || return 1
+
+        # Built-in stderr redirection and non-zero status.
+        if shell_input 'myreadlink missing-link 2> error.txt'; then
+            return 1
+        fi
+        grep -Fq 'myreadlink:' error.txt || return 1
+
+        # A failed command must not stop the following command.
+        shell_input 'mylink missing-source bad-link' 'touch after-failure.txt' || return 1
+        [[ -f after-failure.txt ]] || return 1
     fi
 }
 
