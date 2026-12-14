@@ -91,7 +91,7 @@ int main(int argc, char *argv[])
                 return 1;
             }
             /* Machine-readable copy-only timings for the E4 runner. */
-            printf("RESULT,%.9f,%.9f,%.9f,%ld,%d\\n",
+            printf("RESULT,%.9f,%.9f,%.9f,%ld,%d\n",
                    res.real_sec, res.user_sec, res.sys_sec,
                    res.bytes_out, res.ok);
             return 0;
