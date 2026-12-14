@@ -31,15 +31,14 @@ gcc -Wall -Wextra -Wpedantic -Werror -Iinclude \
     echo "Note: /usr/bin/time also records process-level real/user/sys totals; these include driver startup and are retained as external timing data"
 } > "$ENV"
 
-echo "method,buffer_bytes,repetition,real_s,user_s,sys_s,verified" > "$CSV"
+echo "method,buffer_bytes,repetition,real_s,user_s,sys_s,bytes_out,verified" > "$CSV"
 
 run_case() {
     local method="$1" label="$2" buffer="$3" repetition="$4"
     local target="$TMP/out-${method}-${buffer}-${repetition}"
-    local timing rc real user sys
+    local timing rc tag real user sys bytes verified
     set +e
-    timing=$(/usr/bin/time -f '%e,%U,%S' -o "$TMP/time.txt" \
-        "$DRIVER" --bench-copy "$SRC" "$target" "$method" "$buffer" 2>"$TMP/run.err")
+    timing=$("$DRIVER" --bench-copy "$SRC" "$target" "$method" "$buffer" 2>"$TMP/run.err")
     rc=$?
     set -e
     if [ "$rc" -ne 0 ]; then
