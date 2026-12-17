@@ -77,8 +77,6 @@ performance.
 
 ## Results and discussion
 
-<badge> <escape> </escape> </badge>
-
 **Measurement result:** the validated E4 run completed successfully on
 2026-12-17. It produced 30 successful raw measurements and 10 mean rows;
 every output was exactly 20,971,520 bytes and passed byte-for-byte
