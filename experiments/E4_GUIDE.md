@@ -21,18 +21,22 @@ The script creates a deterministic 20 MiB source file, compiles the benchmark dr
 - Buffered `read/write`: 128 B, 1 KiB, 8 KiB, and 64 KiB; 3 repetitions each.
 - `fread/fwrite`: 128 B, 1 KiB, 8 KiB, and 64 KiB; 3 repetitions each.
 
+The runner validates every result, requires exactly 30 successful rows (three per configuration), checks that every output is exactly 20 MiB, and verifies the copied content before it generates means.
+
 ## Output files
 
 - `e4-raw.csv`: one row per run, including real/user/system time, bytes written, and verification status.
-- `e4-means.csv`: mean timing for each method and buffer configuration.
-- `e4-environment.txt`: date, OS, CPU, filesystem, source size, and timing scope.
+- `e4-means.csv`: mean timing for each method and buffer configuration, in deterministic order.
+- `e4-environment.txt`: date, OS, CPU, filesystem, source size, timing scope, and cache policy.
 
-## Timing and verification
+## Timing, cache policy, and verification
 
-The driver reports the timings measured inside `bench_copy()`: real time uses `CLOCK_MONOTONIC`; user and system CPU times use `getrusage(RUSAGE_SELF)`. The timer stops after the copy method closes the destination and before byte-for-byte verification. The benchmark function then verifies the output, and the runner performs a second verification after the command returns.
+The driver reports timings measured inside `bench_copy()`: real time uses `CLOCK_MONOTONIC`; user and system CPU times use `getrusage(RUSAGE_SELF)`. The timer includes the selected copy method's source/destination open, transfer, and close operations. Byte-for-byte verification occurs after the timed section.
 
-The raw CSV is generated only from actual run output. Do not add estimated or manually invented measurements. If a run fails, the script stops and reports the failing configuration.
+Before each measured run, the runner reads the source file once to prime the page cache. Therefore, the experiment compares **warm-cache copy latency**. It does not measure cold-start disk reads or durable-write latency: no `fsync()` is included. These limits must be stated when interpreting the results.
+
+The benchmark function verifies the destination after timing, and the runner performs a second byte-for-byte verification. The raw CSV is generated only from actual run output. Do not add estimated or manually invented measurements. If a run fails or any expected configuration is missing, the script stops without presenting a valid means file.
 
 ## Report use
 
-Use the generated raw and mean CSV files as the only source for numerical results, charts, and hypothesis evaluation. Record the machine and filesystem details from the environment file. No performance conclusion should be written before the experiment has been run on the target Linux environment.
+Use the generated raw and mean CSV files as the only source for numerical results, charts, and hypothesis evaluation. Record the machine and filesystem details from the environment file. Distinguish warm-cache latency from durable storage performance. No performance conclusion should be written before the experiment has run successfully and its evidence has been reviewed.
