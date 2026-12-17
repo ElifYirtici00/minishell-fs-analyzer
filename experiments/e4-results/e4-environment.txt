@@ -1,0 +1,10 @@
+Date: 2026-12-17T15:21:37+00:00
+OS: Linux ip-10-0-130-41 7.0.0-1018-aws #19-Ubuntu SMP PREEMPT Tue Nov 10 20:30:58 UTC 2026 x86_64 GNU/Linux
+CPU: Intel(R) Xeon(R) 6975P-C
+Filesystem: /dev/mapper/cow-root ext4 151361008 56718596  94626028  38% /
+Source bytes: 20971520
+Timing: CLOCK_MONOTONIC for real time; getrusage(RUSAGE_SELF) for user/system CPU time
+Timing scope: selected copy method, including source/destination open and close; excludes verification
+Page-cache policy: source is read once before every measured run; results represent warm-cache copy latency
+Durability: no fsync is included; results do not represent durable-write latency
+Verification: benchmark and runner both perform byte-for-byte verification after timing
