@@ -46,8 +46,8 @@ The benchmark compares four implementations:
 
 The buffered methods are evaluated with 128 B, 1 KiB, 8 KiB, and 64 KiB
 buffers. The byte-level and character-level methods do not expose a
-configurable transfer-buffer size. The benchmark uses a minimum source size
-of 20 MiB and performs three repetitions for each method/configuration.
+configurable transfer-buffer size. The benchmark uses a 20 MiB source and
+performs three repetitions for each method/configuration (30 runs total).
 
 ## Experimental procedure and timing
 
@@ -57,30 +57,36 @@ Run the reproducible experiment from the repository root:
 bash experiments/run_e4.sh
 ```
 
-The runner creates a deterministic 20 MiB input, compiles the standalone
-driver with `-Wall -Wextra -Wpedantic -Werror`, and executes 30 copy runs:
-three repetitions for each of the two unbuffered configurations, plus three
-repetitions for each of the eight buffered configurations.
+The runner creates deterministic input, compiles the standalone driver with
+`-Wall -Wextra -Wpedantic -Werror`, and validates that all 30 measurements
+are present, each configuration has exactly three repetitions, each output
+contains 20 MiB, and every copy passes byte-for-byte verification.
 
 Real time is measured with `CLOCK_MONOTONIC`. User and system CPU times are
 measured with `getrusage(RUSAGE_SELF)`. The timer covers the selected copy
-method and ends after the destination is closed. Byte-for-byte verification
-is performed after the timed section by the benchmark function; the runner
-then performs a second verification. This keeps verification work outside
-the reported copy-time interval.
+method, including source/destination open and close. Byte-for-byte
+verification is performed after the timed section by the benchmark function;
+the runner then performs a second verification.
+
+**Cache policy and interpretation:** the runner reads the source file once
+before each measured run to prime the page cache. The reported values
+therefore represent warm-cache copy latency. No `fsync()` is included, so
+the experiment does not measure durable-write latency or cold-cache disk
+performance. These limitations must accompany any interpretation of the
+results.
 
 The runner writes:
 - `experiments/e4-results/e4-raw.csv`: individual run measurements;
 - `experiments/e4-results/e4-means.csv`: mean timings per method/configuration;
 - `experiments/e4-results/e4-environment.txt`: date, OS, CPU, filesystem,
-  source size, and timing details.
+  source size, timing details, and cache policy.
 
 ## Results and discussion
 
-**Measurement status:** pending execution on the project Linux environment.
-No timing values are included in this draft because the E4 runner has not yet
-been executed here. Populate the following table directly from
-`e4-means.csv` after a successful run.
+**Measurement status:** pending successful execution and review of the E4
+runner output. No timing values are included in this draft. Populate the
+following table directly from `e4-means.csv`; do not estimate or invent
+values.
 
 | Method | Buffer | Mean real (s) | Mean user (s) | Mean system (s) |
 |---|---:|---:|---:|---:|
@@ -96,13 +102,13 @@ been executed here. Populate the following table directly from
 | Block stdio | 64 KiB | Pending | Pending | Pending |
 
 The raw CSV must show three successful repetitions for every configuration,
-with each output marked as verified and containing the expected 20 MiB.
-Record the environment from `e4-environment.txt` alongside the results.
+with each output marked as verified and containing exactly 20 MiB. Record
+the environment from `e4-environment.txt` alongside the results.
 
 ### Research questions and hypotheses
 
-- **RQ4:** Compare the observed copy time and CPU usage of the four I/O
-  strategies and the tested buffer sizes.
+- **RQ4:** Compare the observed warm-cache copy time and CPU usage of the
+  four I/O strategies and the tested buffer sizes.
 - **H1:** Evaluate whether buffered I/O reduces overhead compared with
   one-byte-at-a-time operations. Accept or reject only after comparing the
   measured results.
@@ -112,8 +118,10 @@ Record the environment from `e4-environment.txt` alongside the results.
 
 ### Limitations
 
-Results are dependent on the CPU, operating system, filesystem, cache state,
-and system load recorded for the experiment. Three repetitions provide a
-small sample, so small timing differences should not be treated as decisive.
-No conclusion about RQ4, H1, or H2 should be finalized until the raw data has
-been generated and reviewed.
+Results depend on CPU, operating system, filesystem, cache state, and system
+load. The source is intentionally warmed before each run, and no `fsync()`
+is timed; conclusions therefore apply to warm-cache copy latency, not
+durable storage throughput. Three repetitions provide a small sample, so
+small timing differences should not be treated as decisive. No conclusion
+about RQ4, H1, or H2 should be finalized until the raw data has been
+generated and reviewed.
