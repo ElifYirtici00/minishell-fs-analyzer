@@ -188,3 +188,12 @@ fi
 echo "E4 raw data: $CSV"
 echo "E4 means: $MEANS"
 echo "Environment: $ENV"
+echo
+echo "===== E4 RAW MEASUREMENTS ====="
+cat "$CSV"
+echo
+echo "===== E4 MEAN MEASUREMENTS ====="
+cat "$MEANS"
+echo
+echo "===== E4 ENVIRONMENT ====="
+cat "$ENV"
