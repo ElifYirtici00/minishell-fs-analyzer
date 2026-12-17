@@ -51,20 +51,21 @@ performs three repetitions for each method/configuration (30 runs total).
 
 ## Experimental procedure and timing
 
-Run the reproducible experiment from the repository root:
+The reproducible experiment is run from the repository root:
 
 ```bash
 bash experiments/run_e4.sh
 ```
 
-The runner creates deterministic input, compiles the standalone driver with
-`-Wall -Wextra -Wpedantic -Werror`, and validates that all 30 measurements
+The runner creates deterministic input and compiles the standalone driver
+with `-Wall -Wextra -Wpedantic -Werror`. It validates that all 30 measurements
 are present, each configuration has exactly three repetitions, each output
-contains 20 MiB, and every copy passes byte-for-byte verification.
+contains 20 MiB, all timing fields are numeric, and every copy passes
+byte-for-byte verification. Means are produced only after these checks pass.
 
 Real time is measured with `CLOCK_MONOTONIC`. User and system CPU times are
 measured with `getrusage(RUSAGE_SELF)`. The timer covers the selected copy
-method, including source/destination open and close. Byte-for-byte
+method, including source/destination open, transfer, and close. Byte-for-byte
 verification is performed after the timed section by the benchmark function;
 the runner then performs a second verification.
 
@@ -72,56 +73,108 @@ the runner then performs a second verification.
 before each measured run to prime the page cache. The reported values
 therefore represent warm-cache copy latency. No `fsync()` is included, so
 the experiment does not measure durable-write latency or cold-cache disk
-performance. These limitations must accompany any interpretation of the
-results.
-
-The runner writes:
-- `experiments/e4-results/e4-raw.csv`: individual run measurements;
-- `experiments/e4-results/e4-means.csv`: mean timings per method/configuration;
-- `experiments/e4-results/e4-environment.txt`: date, OS, CPU, filesystem,
-  source size, timing details, and cache policy.
+performance.
 
 ## Results and discussion
 
-**Measurement status:** pending successful execution and review of the E4
-runner output. No timing values are included in this draft. Populate the
-following table directly from `e4-means.csv`; do not estimate or invent
-values.
+<badge> <escape> </escape> </badge>
 
-| Method | Buffer | Mean real (s) | Mean user (s) | Mean system (s) |
+**Measurement result:** the validated E4 run completed successfully on
+2026-12-17. It produced 30 successful raw measurements and 10 mean rows;
+every output was exactly 20,971,520 bytes and passed byte-for-byte
+verification. The raw data, means, and environment are committed under
+`experiments/e4-results/`.
+
+- [GitHub Actions run #2 — successful E4 measurement](https://github.com/ElifYirtici00/minishell-fs-analyzer/actions/runs/50087187313)
+- [Download the E4 evidence artifact](https://github.com/ElifYirtici00/minishell-fs-analyzer/actions/runs/50087187313/artifacts/17131926492)
+
+### Environment
+
+| Property | Recorded value |
+|---|---|
+| Date | 2026-12-17 |
+| Operating system | Ubuntu 26.04.1 LTS (GitHub-hosted runner) |
+| Kernel | Linux 7.0.0-1018-aws, x86_64 |
+| Compiler | GCC 15.2.0 |
+| CPU | Intel Xeon 6975P-C |
+| Available vCPUs | 4 |
+| Filesystem | ext4 |
+| Input size | 20 MiB (20,971,520 bytes) |
+| Repetitions | 3 per configuration |
+
+### Mean measurements
+
+All times are in seconds. Each row is the arithmetic mean of three runs.
+
+| Method | Buffer | Mean real | Mean user | Mean system |
 |---|---:|---:|---:|---:|
-| Byte-level read/write | N/A | Pending | Pending | Pending |
-| Character stdio | N/A | Pending | Pending | Pending |
-| Buffered read/write | 128 B | Pending | Pending | Pending |
-| Buffered read/write | 1 KiB | Pending | Pending | Pending |
-| Buffered read/write | 8 KiB | Pending | Pending | Pending |
-| Buffered read/write | 64 KiB | Pending | Pending | Pending |
-| Block stdio | 128 B | Pending | Pending | Pending |
-| Block stdio | 1 KiB | Pending | Pending | Pending |
-| Block stdio | 8 KiB | Pending | Pending | Pending |
-| Block stdio | 64 KiB | Pending | Pending | Pending |
+| Byte-level read/write | N/A | 10.466840067 | 1.956401333 | 8.508944000 |
+| Character stdio | N/A | 0.067431493 | 0.049020000 | 0.016611333 |
+| Buffered read/write | 128 B | 0.096027460 | 0.018217333 | 0.076333333 |
+| Buffered read/write | 1 KiB | 0.024670164 | 0.002753667 | 0.020657333 |
+| Buffered read/write | 8 KiB | 0.013980982 | 0.000110000 | 0.013055667 |
+| Buffered read/write | 64 KiB | 0.012125619 | 0.000000000 | 0.010945000 |
+| Block stdio | 128 B | 0.018247667 | 0.002722667 | 0.014572000 |
+| Block stdio | 1 KiB | 0.016726514 | 0.001480667 | 0.014610667 |
+| Block stdio | 8 KiB | 0.020584087 | 0.000568667 | 0.017995333 |
+| Block stdio | 64 KiB | 0.018435067 | 0.000000000 | 0.017503000 |
 
-The raw CSV must show three successful repetitions for every configuration,
-with each output marked as verified and containing exactly 20 MiB. Record
-the environment from `e4-environment.txt` alongside the results.
+### Real-time comparison
+
+The byte-level system-call method is substantially slower than the other
+approaches. The best measured configuration was buffered `read/write` with
+a 64 KiB buffer at approximately 12.13 ms per 20 MiB copy. The byte-level
+method required approximately 10.47 s, or about **863 times longer** in this
+environment.
+
+```mermaid
+xychart-beta
+    x-axis ["byte-RW", "fgetc", "rw-128B", "rw-1K", "rw-8K", "rw-64K", "stdio-128B", "stdio-1K", "stdio-8K", "stdio-64K"]
+    y-axis "Mean real time (s)" 0 --> 11
+    bar [10.46684, 0.067431, 0.096027, 0.024670, 0.013981, 0.012126, 0.018248, 0.016727, 0.020584, 0.018435]
+```
+
+For a clearer comparison among the faster methods (excluding byte-level
+system calls):
+
+```mermaid
+xychart-beta
+    x-axis ["fgetc", "rw-128B", "rw-1K", "rw-8K", "rw-64K", "stdio-128B", "stdio-1K", "stdio-8K", "stdio-64K"]
+    y-axis "Mean real time (s)" 0 --> 0.10
+    bar [0.067431, 0.096027, 0.024670, 0.013981, 0.012126, 0.018248, 0.016727, 0.020584, 0.018435]
+```
 
 ### Research questions and hypotheses
 
-- **RQ4:** Compare the observed warm-cache copy time and CPU usage of the
-  four I/O strategies and the tested buffer sizes.
-- **H1:** Evaluate whether buffered I/O reduces overhead compared with
-  one-byte-at-a-time operations. Accept or reject only after comparing the
-  measured results.
-- **H2:** Evaluate how buffer size affects buffered system-call and stdio
-  performance. State the observed trend from the measurements rather than
-  assuming that the largest buffer is always fastest.
+- **RQ4 — How do the I/O strategies and buffer sizes compare?** The
+  measurements show a large cost for issuing one-byte system calls. Buffered
+  system calls and stdio methods complete the same 20 MiB copy much faster.
+  Among the tested configurations, 64 KiB buffered `read/write` is fastest
+  by mean real time, followed by 8 KiB buffered `read/write` and 1 KiB
+  `fread/fwrite`.
+
+- **H1 — Buffered I/O reduces overhead compared with one-byte-at-a-time
+  operations.** **Supported by this experiment.** The 64 KiB buffered
+  `read/write` configuration is about 863 times faster than byte-level
+  `read/write` by mean real time. Character stdio and block stdio also
+  outperform the byte-level system-call method substantially.
+
+- **H2 — Increasing buffer size improves performance.** **Partially
+  supported; the result depends on the I/O interface.** For buffered
+  `read/write`, mean real time decreases as the buffer grows from 128 B
+  (96.03 ms) to 1 KiB (24.67 ms), 8 KiB (13.98 ms), and 64 KiB (12.13 ms).
+  For `fread/fwrite`, however, 1 KiB is the fastest tested size (16.73 ms);
+  8 KiB and 64 KiB are slower (20.58 ms and 18.44 ms). Therefore, a larger
+  buffer is not universally faster across both APIs.
 
 ### Limitations
 
-Results depend on CPU, operating system, filesystem, cache state, and system
-load. The source is intentionally warmed before each run, and no `fsync()`
-is timed; conclusions therefore apply to warm-cache copy latency, not
-durable storage throughput. Three repetitions provide a small sample, so
-small timing differences should not be treated as decisive. No conclusion
-about RQ4, H1, or H2 should be finalized until the raw data has been
-generated and reviewed.
+These results describe one GitHub-hosted virtual machine, one filesystem,
+one 20 MiB input, and three repetitions per configuration. The source is
+warmed before each run, so the figures describe warm-cache copy latency;
+they must not be presented as cold-cache or durable storage throughput.
+No `fsync()` is timed. The fixed measurement order, virtualized CPU, system
+load, cache behavior, and small repetition count may influence small
+differences. The result is useful for comparing these implementations under
+the recorded conditions, but it is not a universal ranking for every machine
+or storage device.
