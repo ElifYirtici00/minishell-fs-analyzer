@@ -2,7 +2,6 @@ name: Issue 27 - E4 I/O copy experiment
 
 on:
   pull_request:
-    branches: [main]
     paths:
       - "experiments/**"
       - "tests/file_ops_driver.c"
