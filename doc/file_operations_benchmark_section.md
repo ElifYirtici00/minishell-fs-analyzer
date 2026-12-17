@@ -51,7 +51,7 @@ performs three repetitions for each method/configuration (30 runs total).
 
 ## Experimental procedure and timing
 
-The reproducible experiment is run from the repository root:
+Run the reproducible experiment from the repository root:
 
 ```bash
 bash experiments/run_e4.sh
@@ -77,14 +77,14 @@ performance.
 
 ## Results and discussion
 
-**Measurement result:** the validated E4 run completed successfully on
-2026-12-17. It produced 30 successful raw measurements and 10 mean rows;
-every output was exactly 20,971,520 bytes and passed byte-for-byte
-verification. The raw data, means, and environment are committed under
+**Measurement result:** E4 run #4 completed successfully on 2026-12-17.
+It produced 30 successful raw measurements and 10 mean rows; every output
+was exactly 20,971,520 bytes and passed byte-for-byte verification. The
+raw data, means, and environment are committed under
 `experiments/e4-results/`.
 
-- [GitHub Actions run #2 — successful E4 measurement](https://github.com/ElifYirtici00/minishell-fs-analyzer/actions/runs/50087187313)
-- [Download the E4 evidence artifact](https://github.com/ElifYirtici00/minishell-fs-analyzer/actions/runs/50087187313/artifacts/17131926492)
+- [GitHub Actions run #4 — successful E4 measurement](https://github.com/ElifYirtici00/minishell-fs-analyzer/actions/runs/50087678751)
+- [Download the E4 evidence artifact](https://github.com/ElifYirtici00/minishell-fs-analyzer/actions/runs/50087678751/artifacts/17130959634)
 
 ### Environment
 
@@ -106,30 +106,30 @@ All times are in seconds. Each row is the arithmetic mean of three runs.
 
 | Method | Buffer | Mean real | Mean user | Mean system |
 |---|---:|---:|---:|---:|
-| Byte-level read/write | N/A | 10.466840067 | 1.956401333 | 8.508944000 |
-| Character stdio | N/A | 0.067431493 | 0.049020000 | 0.016611333 |
-| Buffered read/write | 128 B | 0.096027460 | 0.018217333 | 0.076333333 |
-| Buffered read/write | 1 KiB | 0.024670164 | 0.002753667 | 0.020657333 |
-| Buffered read/write | 8 KiB | 0.013980982 | 0.000110000 | 0.013055667 |
-| Buffered read/write | 64 KiB | 0.012125619 | 0.000000000 | 0.010945000 |
-| Block stdio | 128 B | 0.018247667 | 0.002722667 | 0.014572000 |
-| Block stdio | 1 KiB | 0.016726514 | 0.001480667 | 0.014610667 |
-| Block stdio | 8 KiB | 0.020584087 | 0.000568667 | 0.017995333 |
-| Block stdio | 64 KiB | 0.018435067 | 0.000000000 | 0.017503000 |
+| Byte-level read/write | N/A | 10.444208120 | 1.987628667 | 8.454501667 |
+| Character stdio | N/A | 0.067858154 | 0.053159333 | 0.012909667 |
+| Buffered read/write | 128 B | 0.095685415 | 0.015774333 | 0.078854667 |
+| Buffered read/write | 1 KiB | 0.026365233 | 0.001824333 | 0.021560000 |
+| Buffered read/write | 8 KiB | 0.015027220 | 0.000000000 | 0.013471000 |
+| Buffered read/write | 64 KiB | 0.013078510 | 0.000000000 | 0.010986000 |
+| Block stdio | 128 B | 0.019482006 | 0.002055000 | 0.016596667 |
+| Block stdio | 1 KiB | 0.017793033 | 0.002177000 | 0.013784667 |
+| Block stdio | 8 KiB | 0.016854670 | 0.000680000 | 0.014600667 |
+| Block stdio | 64 KiB | 0.014270003 | 0.000000000 | 0.012631667 |
 
 ### Real-time comparison
 
 The byte-level system-call method is substantially slower than the other
 approaches. The best measured configuration was buffered `read/write` with
-a 64 KiB buffer at approximately 12.13 ms per 20 MiB copy. The byte-level
-method required approximately 10.47 s, or about **863 times longer** in this
+a 64 KiB buffer at approximately 13.08 ms per 20 MiB copy. The byte-level
+method required approximately 10.44 s, or about **799 times longer** in this
 environment.
 
 ```mermaid
 xychart-beta
     x-axis ["byte-RW", "fgetc", "rw-128B", "rw-1K", "rw-8K", "rw-64K", "stdio-128B", "stdio-1K", "stdio-8K", "stdio-64K"]
     y-axis "Mean real time (s)" 0 --> 11
-    bar [10.46684, 0.067431, 0.096027, 0.024670, 0.013981, 0.012126, 0.018248, 0.016727, 0.020584, 0.018435]
+    bar [10.444208, 0.067858, 0.095685, 0.026365, 0.015027, 0.013079, 0.019482, 0.017793, 0.016855, 0.014270]
 ```
 
 For a clearer comparison among the faster methods (excluding byte-level
@@ -139,7 +139,7 @@ system calls):
 xychart-beta
     x-axis ["fgetc", "rw-128B", "rw-1K", "rw-8K", "rw-64K", "stdio-128B", "stdio-1K", "stdio-8K", "stdio-64K"]
     y-axis "Mean real time (s)" 0 --> 0.10
-    bar [0.067431, 0.096027, 0.024670, 0.013981, 0.012126, 0.018248, 0.016727, 0.020584, 0.018435]
+    bar [0.067858, 0.095685, 0.026365, 0.015027, 0.013079, 0.019482, 0.017793, 0.016855, 0.014270]
 ```
 
 ### Research questions and hypotheses
@@ -148,31 +148,32 @@ xychart-beta
   measurements show a large cost for issuing one-byte system calls. Buffered
   system calls and stdio methods complete the same 20 MiB copy much faster.
   Among the tested configurations, 64 KiB buffered `read/write` is fastest
-  by mean real time, followed by 8 KiB buffered `read/write` and 1 KiB
-  `fread/fwrite`.
+  by mean real time, followed by 64 KiB `fread/fwrite`.
 
 - **H1 — Buffered I/O reduces overhead compared with one-byte-at-a-time
   operations.** **Supported by this experiment.** The 64 KiB buffered
-  `read/write` configuration is about 863 times faster than byte-level
+  `read/write` configuration is about 799 times faster than byte-level
   `read/write` by mean real time. Character stdio and block stdio also
   outperform the byte-level system-call method substantially.
 
 - **H2 — Increasing buffer size improves performance.** **Partially
-  supported; the result depends on the I/O interface.** For buffered
-  `read/write`, mean real time decreases as the buffer grows from 128 B
-  (96.03 ms) to 1 KiB (24.67 ms), 8 KiB (13.98 ms), and 64 KiB (12.13 ms).
-  For `fread/fwrite`, however, 1 KiB is the fastest tested size (16.73 ms);
-  8 KiB and 64 KiB are slower (20.58 ms and 18.44 ms). Therefore, a larger
-  buffer is not universally faster across both APIs.
+  supported; the result depends on the interface and repeatability.** In
+  run #4, buffered `read/write` improves steadily from 128 B (95.69 ms) to
+  64 KiB (13.08 ms), and `fread/fwrite` also improves from 128 B (19.48 ms)
+  to 64 KiB (14.27 ms). However, an independent successful E4 run #2 found
+  the 1 KiB `fread/fwrite` configuration faster than 64 KiB. With only
+  three repetitions per run and some variation between hosted runners, the
+  data does not establish a universal monotonic buffer-size rule.
 
 ### Limitations
 
-These results describe one GitHub-hosted virtual machine, one filesystem,
+These results describe a GitHub-hosted virtual machine, one filesystem,
 one 20 MiB input, and three repetitions per configuration. The source is
 warmed before each run, so the figures describe warm-cache copy latency;
 they must not be presented as cold-cache or durable storage throughput.
 No `fsync()` is timed. The fixed measurement order, virtualized CPU, system
 load, cache behavior, and small repetition count may influence small
-differences. The result is useful for comparing these implementations under
-the recorded conditions, but it is not a universal ranking for every machine
-or storage device.
+differences. The separate successful run #2 produced a different best
+`fread/fwrite` buffer size, reinforcing that conclusion. The result is
+useful for comparing these implementations under the recorded conditions,
+but it is not a universal ranking for every machine or storage device.
