@@ -192,13 +192,10 @@ The standalone myls and mydu test suites passed
 hard-link handling, invalid inputs, permission errors,
 deep directory traversal and Valgrind memory checks.
 
-The unified partial test suite recorded three
-successful scenario groups, zero failures and seven
-skipped groups.
-
-Full shell integration remains pending. The initial
-full-mode test returned a nonzero exit status because
-the remaining commands were not yet integrated.
+An earlier pre-integration run recorded three successful
+scenario groups, zero failures and seven skipped groups.
+This is historical evidence only; current integrated
+verification status is tracked by the repository CI.
 
 ### Limitations
 
