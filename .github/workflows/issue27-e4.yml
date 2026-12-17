@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Check out pull request
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Show measurement environment
         run: |
           gcc --version
@@ -45,7 +45,7 @@ jobs:
           fi
       - name: Upload E4 evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e4-measurements
           path: experiments/e4-results/
