@@ -33,10 +33,62 @@ test_file_operations() {
             'myumask 0022' \
             'touch normal.txt' || return 1
 
-        [[ "$(stat -c '%a' restricted.txt)" == "600" ]] ||
+        [[ "$(stat -c '%a' restricted.txt)" == "600" ]] || \
             return 1
 
-        [[ "$(stat -c '%a' normal.txt)" == "644" ]]
+        [[ "$(stat -c '%a' normal.txt)" == "644" ]] || return 1
+
+        # Built-in stdout redirection and append.
+        shell_input 'myreadlink symlink.txt > redirected.txt' || return 1
+        shell_input 'myreadlink symlink.txt >> redirected.txt' || return 1
+        [[ "$(wc -l < redirected.txt)" -eq 2 ]] || return 1
+        grep -Fq 'symlink.txt -> original.txt' redirected.txt || return 1
+
+        # Built-in stderr redirection and non-zero status.
+        if shell_input 'myreadlink missing-link 2> error.txt'; then
+            return 1
+        fi
+        grep -Fq 'myreadlink:' error.txt || return 1
+
+        # Negative integration coverage: each command must fail cleanly.
+        if shell_input 'mylink missing-source bad-hardlink' > mylink-error.txt 2>&1; then
+            return 1
+        fi
+        grep -Fq 'mylink:' mylink-error.txt || return 1
+        [[ ! -e bad-hardlink ]] || return 1
+
+        if shell_input 'mysymlink target missing-dir/bad-symlink' > mysymlink-error.txt 2>&1; then
+            return 1
+        fi
+        grep -Fq 'mysymlink:' mysymlink-error.txt || return 1
+        [[ ! -e missing-dir/bad-symlink && ! -L missing-dir/bad-symlink ]] || return 1
+
+        if shell_input 'myunlink missing-unlink-target' > myunlink-error.txt 2>&1; then
+            return 1
+        fi
+        grep -Fq 'myunlink:' myunlink-error.txt || return 1
+
+        # mycat_bench must report failure, return non-zero, and leave the
+        # same shell session usable without losing the parent-process umask.
+        truncate -s 1024 undersized-source.bin || return 1
+        local bench_rc=0
+        shell_input \
+            'myumask 0077' \
+            'mycat_bench undersized-source.bin failed-copy' \
+            'touch recovered-after-bench-failure.txt' \
+            'myumask 0022' \
+            'touch recovered-with-normal-mask.txt' \
+            'mycat_bench missing-benchmark-source.bin failed-copy-final' \
+            > mycat-bench-failure.out 2> mycat-bench-failure.err || bench_rc=$?
+
+        [[ "$bench_rc" -ne 0 ]] || return 1
+        grep -Fq 'minimum required is' mycat-bench-failure.err || return 1
+        grep -Fq 'mycat_bench: stat source:' mycat-bench-failure.err || return 1
+        [[ -f recovered-after-bench-failure.txt ]] || return 1
+        [[ -f recovered-with-normal-mask.txt ]] || return 1
+        [[ "$(stat -c '%a' recovered-after-bench-failure.txt)" == "600" ]] || return 1
+        [[ "$(stat -c '%a' recovered-with-normal-mask.txt)" == "644" ]] || return 1
+        [[ ! -e failed-copy_byte_sc && ! -e failed-copy-final_byte_sc ]] || return 1
     fi
 }
 
