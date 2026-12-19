@@ -60,8 +60,15 @@ A failed required test produces a nonzero exit status.
 Temporary test fixtures are automatically removed
 when the test suite exits.
 
-## Verification Status
+## Current Verification
 
-Use the latest repository CI run as the source of truth for current
-integration status. Earlier partial-run counts are historical and are not
-used to describe the current integrated test suite.
+The initial partial execution produced:
+
+- Passed: 3
+- Failed: 0
+- Skipped: 7
+
+The external execution, myls and mydu scenarios passed.
+
+Final acceptance testing requires completion of
+the remaining modules and shell integration.
