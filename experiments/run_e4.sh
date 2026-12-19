@@ -6,8 +6,20 @@ export LC_ALL=C
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
 
-OUT_DIR="${1:-experiments/e4-results}"
+# Keep verified run #4 evidence under experiments/e4-results untouched.
+# New local runs go to a separate, replaceable output directory by default.
+OUT_DIR="${1:-experiments/e4-runs/latest}"
 mkdir -p "$OUT_DIR"
+OUT_DIR=$(cd "$OUT_DIR" && pwd)
+if [[ "$OUT_DIR" == "$ROOT/experiments/e4-results" ]]; then
+    echo "Refusing to overwrite the committed, independently verified E4 run #4 evidence." >&2
+    echo "Choose a separate output directory (the default is experiments/e4-runs/latest)." >&2
+    exit 2
+fi
+
+# A failed rerun must never leave stale CSV/environment files in its output
+# directory. The workflow uses a fresh run-specific directory as well.
+rm -f -- "$OUT_DIR/e4-raw.csv" "$OUT_DIR/e4-means.csv" "$OUT_DIR/e4-environment.txt"
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
@@ -30,7 +42,9 @@ gcc -Wall -Wextra -Wpedantic -Werror -Iinclude \
     echo "Filesystem: $(df -T "$TMP" | tail -n 1)"
     echo "Source bytes: $(stat -c %s "$SRC")"
     echo "Timing: CLOCK_MONOTONIC for real time; getrusage(RUSAGE_SELF) for user/system CPU time"
-    echo "Timing scope: selected copy method, including source/destination open and close; excludes verification"
+    echo "Destination preparation: bench_copy creates/truncates the destination before timing; the selected copy method opens/truncates it again inside the timed interval"
+    echo "Timing scope: selected copy method, including source/destination open, transfer, flush/close where applicable; excludes verification"
+    echo "Timed stdio flush: fflush(destination) and fclose(destination) are included for fgetc/fputc and fread/fwrite methods"
     echo "Page-cache policy: source is read once before every measured run; results represent warm-cache copy latency"
     echo "Durability: no fsync is included; results do not represent durable-write latency"
     echo "Verification: benchmark and runner both perform byte-for-byte verification after timing"
