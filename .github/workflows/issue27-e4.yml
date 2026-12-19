@@ -26,27 +26,56 @@ jobs:
           uname -a
           lscpu
           df -T .
-      - name: Run all 30 E4 measurements
-        run: bash experiments/run_e4.sh
-      - name: Publish raw data and means in job summary
-        if: always()
+      - name: Prepare isolated output directory
         run: |
-          if [ -f experiments/e4-results/e4-raw.csv ]; then
-            echo "## E4 raw measurements" >> "$GITHUB_STEP_SUMMARY"
-            cat experiments/e4-results/e4-raw.csv >> "$GITHUB_STEP_SUMMARY"
+          echo "E4_OUTPUT_DIR=$RUNNER_TEMP/e4-results-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_ENV"
+      - name: Verify failed reruns cannot expose stale evidence
+        run: |
+          TEST_OUT="$RUNNER_TEMP/e4-stale-output-test"
+          FAKE_BIN="$RUNNER_TEMP/e4-fake-bin"
+          mkdir -p "$TEST_OUT" "$FAKE_BIN"
+          printf 'stale raw data\n' > "$TEST_OUT/e4-raw.csv"
+          printf 'stale means\n' > "$TEST_OUT/e4-means.csv"
+          printf 'stale environment\n' > "$TEST_OUT/e4-environment.txt"
+          cat > "$FAKE_BIN/gcc" <<'EOF'
+          #!/usr/bin/env bash
+          exit 42
+          EOF
+          chmod +x "$FAKE_BIN/gcc"
+
+          if PATH="$FAKE_BIN:$PATH" bash experiments/run_e4.sh "$TEST_OUT"; then
+            echo "Expected the injected compiler failure, but the runner succeeded." >&2
+            exit 1
           fi
-          if [ -f experiments/e4-results/e4-means.csv ]; then
-            echo "## E4 mean measurements" >> "$GITHUB_STEP_SUMMARY"
-            cat experiments/e4-results/e4-means.csv >> "$GITHUB_STEP_SUMMARY"
-          fi
-          if [ -f experiments/e4-results/e4-environment.txt ]; then
-            echo "## Environment" >> "$GITHUB_STEP_SUMMARY"
-            cat experiments/e4-results/e4-environment.txt >> "$GITHUB_STEP_SUMMARY"
-          fi
-      - name: Upload E4 evidence
-        if: always()
+
+          for result in e4-raw.csv e4-means.csv e4-environment.txt; do
+            if [ -e "$TEST_OUT/$result" ]; then
+              echo "Stale result survived failed rerun: $result" >&2
+              exit 1
+            fi
+          done
+          echo "PASS: failed reruns clear stale raw data, means, and environment files."
+      - name: Run all 30 E4 measurements
+        run: bash experiments/run_e4.sh "$E4_OUTPUT_DIR"
+      - name: Publish successful raw data and means in job summary
+        if: success()
+        run: |
+          for result in e4-raw.csv e4-means.csv e4-environment.txt; do
+            if [ ! -s "$E4_OUTPUT_DIR/$result" ]; then
+              echo "Missing successful E4 output: $result" >&2
+              exit 1
+            fi
+          done
+          echo "## E4 raw measurements" >> "$GITHUB_STEP_SUMMARY"
+          cat "$E4_OUTPUT_DIR/e4-raw.csv" >> "$GITHUB_STEP_SUMMARY"
+          echo "## E4 mean measurements" >> "$GITHUB_STEP_SUMMARY"
+          cat "$E4_OUTPUT_DIR/e4-means.csv" >> "$GITHUB_STEP_SUMMARY"
+          echo "## Environment" >> "$GITHUB_STEP_SUMMARY"
+          cat "$E4_OUTPUT_DIR/e4-environment.txt" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload successful E4 evidence
+        if: success()
         uses: actions/upload-artifact@v7
         with:
           name: e4-measurements
-          path: experiments/e4-results/
-          if-no-files-found: warn
+          path: ${{ env.E4_OUTPUT_DIR }}/
+          if-no-files-found: error
