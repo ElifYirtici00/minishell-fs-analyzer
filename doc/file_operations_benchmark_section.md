@@ -64,10 +64,15 @@ contains 20 MiB, all timing fields are numeric, and every copy passes
 byte-for-byte verification. Means are produced only after these checks pass.
 
 Real time is measured with `CLOCK_MONOTONIC`. User and system CPU times are
-measured with `getrusage(RUSAGE_SELF)`. The timer covers the selected copy
-method, including source/destination open, transfer, and close. Byte-for-byte
-verification is performed after the timed section by the benchmark function;
-the runner then performs a second verification.
+measured with `getrusage(RUSAGE_SELF)`. Before timing starts, `bench_copy()`
+prepares the destination by creating or truncating it and closing that
+preparation descriptor. The selected copy method then opens/truncates the
+destination again inside the timed interval. The timer covers the method's
+source/destination open, transfer, and close. For the `fgetc/fputc` and
+`fread/fwrite` methods, the explicit destination `fflush()` and
+`fclose()` are also timed. Byte-for-byte verification is performed after
+the timed section by the benchmark function; the runner then performs a
+second verification.
 
 **Cache policy and interpretation:** the runner reads the source file once
 before each measured run to prime the page cache. The reported values
