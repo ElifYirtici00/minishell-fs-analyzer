@@ -68,9 +68,20 @@ test_file_operations() {
         fi
         grep -Fq 'myunlink:' myunlink-error.txt || return 1
 
-        # mycat_bench must report failure, return non-zero, and leave the
-        # same shell session usable without losing the parent-process umask.
+        # Independently assert the undersized-source command's exit status.
+        # Keep this separate from the later recovery session so a subsequent
+        # missing-source failure cannot mask a zero status for this case.
         truncate -s 1024 undersized-source.bin || return 1
+        local undersized_bench_rc=0
+        shell_input 'mycat_bench undersized-source.bin undersized-failure-copy' \
+            > undersized-bench.out 2> undersized-bench.err || undersized_bench_rc=$?
+
+        [[ "$undersized_bench_rc" -ne 0 ]] || return 1
+        grep -Fq 'minimum required is' undersized-bench.err || return 1
+        [[ ! -e undersized-failure-copy_byte_sc ]] || return 1
+
+        # mycat_bench must also leave the same shell session usable without
+        # losing the parent-process umask after its failed command.
         local bench_rc=0
         shell_input \
             'myumask 0077' \
