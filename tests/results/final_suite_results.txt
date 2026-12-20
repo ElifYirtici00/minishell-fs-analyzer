@@ -1,0 +1,72 @@
+=== Mini-Shell Unified Test Suite ===
+Mode: full
+Git commit: 7fd2e90ea89542274587f61608eb96921f66515a
+Temporary workspace: /tmp/minishell_suite.hZnfRr
+
+Building mini-shell...
+PASS: Warning-free compilation
+
+=== T01: External execution and child waiting ===
+PASS: External execution and child waiting
+
+=== T02: Output overwrite and append ===
+PASS: Output overwrite and append
+
+=== T03: Input redirection ===
+PASS: Input redirection
+
+=== T04: Redirection ordering ===
+PASS: Redirection ordering
+
+=== T05: Arbitrary file descriptors ===
+PASS: Arbitrary file descriptors
+
+=== T06: myls classification ===
+PASS: myls classification
+
+=== T07: mydu traversal and hard links ===
+PASS: mydu traversal and hard links
+
+=== T08: Links, readlink, chmod and umask ===
+Hard link 'hardlink.txt' -> 'original.txt' created.
+Symbolic link 'symlink.txt' -> 'original.txt' created.
+Permissions of 'original.txt' changed to 0600.
+umask changed from 0022 to 0077
+umask changed from 0077 to 0022
+PASS: Links, readlink, chmod and umask
+
+=== T09: Open descriptor after unlink ===
+PASS: Open descriptor after unlink
+
+=== T10: I/O benchmark and copy verification ===
+
++---------------------------------------------------------------------------+
+| I/O Buffering Benchmark  -  src: source.bin                               |
++---------------------------+----------+----------+----------+--------------+
+| Method                    | BufSize  | Real (s) | User (s) | Sys  (s)     |
++---------------------------+----------+----------+----------+--------------+
+| byte-SC  (read/write 1B)  | N/A      |   30.257 |    4.963 |   25.305 OK  |
++---------------------------+----------+----------+----------+--------------+
+| buf-SC   (read/write buf) | 128 B    |    0.253 |    0.031 |    0.218 OK  |
+| buf-SC   (read/write buf) | 1 KiB    |    0.058 |    0.010 |    0.048 OK  |
+| buf-SC   (read/write buf) | 8 KiB    |    0.033 |    0.000 |    0.032 OK  |
+| buf-SC   (read/write buf) | 64 KiB   |    0.021 |    0.002 |    0.018 OK  |
++---------------------------+----------+----------+----------+--------------+
+| char-STD (fgetc/fputc)    | N/A      |    0.253 |    0.222 |    0.030 OK  |
++---------------------------+----------+----------+----------+--------------+
+| blk-STD  (fread/fwrite)   | 128 B    |    0.050 |    0.006 |    0.045 OK  |
+| blk-STD  (fread/fwrite)   | 1 KiB    |    0.046 |    0.008 |    0.038 OK  |
+| blk-STD  (fread/fwrite)   | 8 KiB    |    0.039 |    0.003 |    0.036 OK  |
+| blk-STD  (fread/fwrite)   | 64 KiB   |    0.025 |    0.000 |    0.025 OK  |
++---------------------------+----------+----------+----------+--------------+
+Repetitions: 3
+PASS: I/O benchmark and copy verification
+
+=== Final Results ===
+Passed: 10
+Failed: 0
+Skipped: 0
+All mandatory scenario groups passed.
+
+Exit status: 0
+PASS: Temporary workspace cleanup

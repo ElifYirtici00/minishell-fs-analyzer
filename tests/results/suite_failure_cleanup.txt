@@ -1,0 +1,6 @@
+Controlled failure injection: T01
+Benchmark replaced by a stub for cleanup verification only.
+Expected exit status: 1
+Actual exit status: 1
+PASS: Failure exit status
+PASS: Cleanup after failed test

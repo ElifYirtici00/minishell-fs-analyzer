@@ -1,0 +1,193 @@
+=== Directory and Inode Integration Tests ===
+Git commit: 36eaea6628cad0d10c2536326c8ccf553f1ab0b2
+Temporary workspace: /tmp/directory_integration.QZ3qiA
+PASS: Warning-free compilation
+
+Commands:
+  myls -F tree
+Actual status: 0
+Standard output:
+a.txt
+broken@
+link@
+run.sh*
+sub/
+Standard error:
+PASS: myls success status
+PASS: myls classification and ordering
+PASS: myls produces no errors
+
+Commands:
+  mydu tree
+Actual status: 0
+Standard output:
+Total: 3024 bytes (2.95 KiB)
+Files: 5
+Directories: 2
+Errors: 0
+Standard error:
+PASS: mydu success status
+PASS: mydu unique logical size is 3024 bytes
+PASS: mydu counts five regular-file entries
+PASS: mydu counts two directories
+PASS: mydu has zero traversal errors
+
+Commands:
+  mydu -n tree
+Actual status: 0
+Standard output:
+Total: 4024 bytes (3.93 KiB)
+Files: 5
+Directories: 2
+Errors: 0
+Standard error:
+PASS: mydu -n success status
+PASS: mydu -n logical size is 4024 bytes
+PASS: mydu -n counts five regular-file entries
+PASS: mydu -n has zero traversal errors
+PASS: Hard-link device and inode identity
+
+Commands:
+  mydu tree/link
+Actual status: 1
+Standard output:
+Total: 0 bytes (0.00 KiB)
+Files: 0
+Directories: 0
+Errors: 1
+Result: incomplete
+Standard error:
+mydu: directory required: tree/link: Not a directory
+PASS: mydu rejects symbolic-link root
+PASS: Symbolic-link root error is reported
+
+Commands:
+  myls -X tree
+Actual status: 1
+Standard output:
+Standard error:
+Usage: myls -F [directory]
+PASS: myls rejects unsupported option
+PASS: myls argument error is reported
+
+Commands:
+  myls -F missing
+Actual status: 1
+Standard output:
+Standard error:
+myls: opendir: missing: No such file or directory
+PASS: myls rejects nonexistent directory
+
+Commands:
+  mydu -x tree
+Actual status: 1
+Standard output:
+Standard error:
+Usage: mydu [-n] [directory]
+PASS: mydu rejects unsupported option
+
+Commands:
+  mydu tree/a.txt
+Actual status: 1
+Standard output:
+Total: 0 bytes (0.00 KiB)
+Files: 0
+Directories: 0
+Errors: 1
+Result: incomplete
+Standard error:
+mydu: directory required: tree/a.txt: Not a directory
+PASS: mydu rejects regular-file root
+
+Commands:
+  mydu missing
+Actual status: 1
+Standard output:
+Total: 0 bytes (0.00 KiB)
+Files: 0
+Directories: 0
+Errors: 1
+Result: incomplete
+Standard error:
+mydu: lstat: missing: No such file or directory
+PASS: mydu rejects nonexistent directory
+
+Commands:
+  myls -F tree > listing.txt
+Actual status: 0
+Standard output:
+Standard error:
+PASS: myls redirection success status
+PASS: myls redirected output is correct
+PASS: myls original stdout remains empty
+
+Commands:
+  mydu tree > size.txt
+Actual status: 0
+Standard output:
+Standard error:
+PASS: mydu redirection success status
+PASS: mydu redirected total is correct
+PASS: mydu original stdout remains empty
+
+Commands:
+  mydu missing 2> error.txt
+Actual status: 1
+Standard output:
+Total: 0 bytes (0.00 KiB)
+Files: 0
+Directories: 0
+Errors: 1
+Result: incomplete
+Standard error:
+PASS: Redirected failure status is preserved
+PASS: Diagnostic reaches redirected stderr
+PASS: Original stderr remains empty
+
+Commands:
+  mydu missing
+  myls -F tree
+  printf recovered
+Actual status: 0
+Standard output:
+Total: 0 bytes (0.00 KiB)
+Files: 0
+Directories: 0
+Errors: 1
+Result: incomplete
+a.txt
+broken@
+link@
+run.sh*
+sub/
+recoveredStandard error:
+mydu: lstat: missing: No such file or directory
+PASS: Shell continues after directory command error
+PASS: Recovery marker is present
+PASS: Previous command error is reported
+
+Commands:
+  mydu tree > missing/output.txt
+Actual status: 126
+Standard output:
+Standard error:
+minishell: open 'missing/output.txt': No such file or directory
+PASS: Failed redirection returns status 126
+PASS: Failed redirection prevents command output
+
+Commands:
+  mydu tree > missing/output.txt
+  printf redirection-recovered
+Actual status: 0
+Standard output:
+redirection-recoveredStandard error:
+minishell: open 'missing/output.txt': No such file or directory
+PASS: Shell recovers after redirection failure
+PASS: Redirection recovery marker is present
+
+=== Final Results ===
+Passed: 37
+Failed: 0
+
+Exit status: 0
+PASS: Temporary workspace cleanup
