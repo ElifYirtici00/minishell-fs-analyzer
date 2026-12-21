@@ -34,6 +34,7 @@ trap 'exit 143' TERM
 
 BIN="$TMP/minishell"
 DRIVER="$TMP/file_ops_driver"
+LSEEK_TEST="$TMP/test_lseek"
 
 PASS=0
 FAIL=0
@@ -109,6 +110,12 @@ if ! gcc -Wall -Wextra -Wpedantic -Werror \
 fi
 
 echo "PASS: Warning-free compilation"
+
+if ! gcc -Wall -Wextra -Wpedantic -Werror \
+    "$ROOT/tests/test_lseek.c" -o "$LSEEK_TEST"; then
+    echo "FAIL: lseek learning-outcome test compilation"
+    exit 1
+fi
 
 REDIRECTION_READY=0
 FILE_OPS_READY=0
