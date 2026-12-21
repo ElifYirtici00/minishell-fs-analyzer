@@ -34,7 +34,7 @@ int main(void)
         if (offset == (off_t)-1) {
             perror("lseek SEEK_SET");
         } else {
-            fprintf(stderr, "FAIL: expected offset 4, got %lld\\n",
+            fprintf(stderr, "FAIL: expected offset 4, got %lld\n",
                     (long long)offset);
         }
         goto cleanup;
@@ -42,13 +42,13 @@ int main(void)
 
     n = read(fd, actual, 3);
     if (n != 3 || memcmp(actual, "456", 3) != 0) {
-        fprintf(stderr, "FAIL: read after seeking to offset 4\\n");
+        fprintf(stderr, "FAIL: read after seeking to offset 4\n");
         goto cleanup;
     }
 
     offset = lseek(fd, 0, SEEK_CUR);
     if (offset != 7) {
-        fprintf(stderr, "FAIL: SEEK_CUR expected offset 7, got %lld\\n",
+        fprintf(stderr, "FAIL: SEEK_CUR expected offset 7, got %lld\n",
                 (long long)offset);
         goto cleanup;
     }
@@ -63,7 +63,7 @@ int main(void)
         if (offset == (off_t)-1) {
             perror("lseek after unlink");
         } else {
-            fprintf(stderr, "FAIL: expected post-unlink offset 1, got %lld\\n",
+            fprintf(stderr, "FAIL: expected post-unlink offset 1, got %lld\n",
                     (long long)offset);
         }
         goto cleanup;
@@ -72,7 +72,7 @@ int main(void)
     memset(actual, 0, sizeof(actual));
     n = read(fd, actual, 3);
     if (n != 3 || memcmp(actual, "123", 3) != 0) {
-        fprintf(stderr, "FAIL: descriptor could not seek/read after unlink\\n");
+        fprintf(stderr, "FAIL: descriptor could not seek/read after unlink\n");
         goto cleanup;
     }
 

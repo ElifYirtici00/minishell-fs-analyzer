@@ -258,7 +258,7 @@ int cmd_myunlink(int argc, char *argv[])
     struct stat st;
 
     if (argc != 2) {
-        fprintf(stderr, "Usage: myunlink <file>\\n");
+        fprintf(stderr, "Usage: myunlink <file>\n");
         return -1;
     }
 
@@ -277,7 +277,7 @@ int cmd_myunlink(int argc, char *argv[])
     }
 
     if (lstat(argv[1], &st) == 0 || errno != ENOENT) {
-        fprintf(stderr, "myunlink: verification failed, '%s' still present\\n", argv[1]);
+        fprintf(stderr, "myunlink: verification failed, '%s' still present\n", argv[1]);
         if (close(fd) == -1) {
             perror_msg("myunlink: close");
         }
@@ -298,7 +298,7 @@ int cmd_myunlink(int argc, char *argv[])
         return -1;
     }
 
-    printf("Directory entry '%s' removed (unlinked).\\n", argv[1]);
+    printf("Directory entry '%s' removed (unlinked).\n", argv[1]);
 
     n = read(fd, &byte, 1);
     if (n == -1) {
@@ -308,10 +308,10 @@ int cmd_myunlink(int argc, char *argv[])
         }
         return -1;
     } else if (n > 0) {
-        printf("Continued fd access after unlink: first byte = 0x%02x (inode still alive)\\n",
+        printf("Continued fd access after unlink: first byte = 0x%02x (inode still alive)\n",
                (unsigned char)byte);
     } else {
-        printf("Continued fd access after unlink: EOF on empty file (inode still alive until close)\\n");
+        printf("Continued fd access after unlink: EOF on empty file (inode still alive until close)\n");
     }
 
     if (close(fd) == -1) {
@@ -320,11 +320,11 @@ int cmd_myunlink(int argc, char *argv[])
     }
 
     if (st.st_nlink == 0) {
-        printf("fd closed - no directory links remain; inode is eligible for reclamation.\\n");
+        printf("fd closed - no directory links remain; inode is eligible for reclamation.\n");
     } else if (st.st_nlink == 1) {
-        printf("fd closed - inode remains linked (1 link remains).\\n");
+        printf("fd closed - inode remains linked (1 link remains).\n");
     } else {
-        printf("fd closed - inode remains linked (%llu links remain).\\n",
+        printf("fd closed - inode remains linked (%llu links remain).\n",
                (unsigned long long)st.st_nlink);
     }
     return 0;
