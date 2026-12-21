@@ -87,7 +87,14 @@ int main(int argc, char *argv[])
             if (bench_copy(argv[2], argv[3], method, bsz, &res) != 0) {
                 return 1;
             }
-            return res.ok ? 0 : 1;
+            if (!res.ok) {
+                return 1;
+            }
+            /* Machine-readable copy-only timings for the E4 runner. */
+            printf("RESULT,%.9f,%.9f,%.9f,%ld,%d\n",
+                   res.real_sec, res.user_sec, res.sys_sec,
+                   res.bytes_out, res.ok);
+            return 0;
         }
 
         int rc = file_operations_run(argc - 1, argv + 1);

@@ -1,0 +1,32 @@
+name: Issue 21 - Integrated file operations verification
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "include/**"
+      - "tests/**"
+      - "Makefile"
+      - ".github/workflows/issue21-integration.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out pull request
+        uses: actions/checkout@v7
+      - name: Show toolchain
+        run: |
+          gcc --version
+          uname -a
+      - name: Run complete integrated-shell test suite
+        run: |
+          make clean
+          make
+          bash tests/test_suite.sh
