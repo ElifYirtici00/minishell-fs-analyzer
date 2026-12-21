@@ -111,5 +111,17 @@ test_unlink() {
     [[ ! -e unlink.txt && ! -L unlink.txt ]] || return 1
 
     grep -Fq 'first byte = 0x41' result.txt || return 1
-    grep -Fq 'inode still alive' result.txt
+    grep -Fq 'inode still alive' result.txt || return 1
+    grep -Fq 'inode is eligible for reclamation' result.txt || return 1
+
+    # Removing one hard-link name must not claim that the inode was released.
+    printf 'HARDLINK' > linked-original.txt
+    ln linked-original.txt linked-alias.txt || return 1
+    file_command myunlink linked-alias.txt > linked-result.txt || return 1
+    [[ ! -e linked-alias.txt && -f linked-original.txt ]] || return 1
+    grep -Fq 'inode remains linked (1 link remains)' linked-result.txt || return 1
+    [[ "$(cat linked-original.txt)" == 'HARDLINK' ]] || return 1
+
+    # Exercise lseek() without changing the production command's behavior.
+    "$LSEEK_TEST" || return 1
 }

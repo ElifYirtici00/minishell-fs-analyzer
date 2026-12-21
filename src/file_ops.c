@@ -283,6 +283,21 @@ int cmd_myunlink(int argc, char *argv[])
         }
         return -1;
     }
+
+    /*
+     * Inspect the opened inode, not the pathname: open() follows symbolic
+     * links, while unlink() removes the directory entry supplied by the user.
+     * st_nlink therefore tells us whether other names still reference the
+     * inode held by this descriptor.
+     */
+    if (fstat(fd, &st) == -1) {
+        perror_msg("myunlink: fstat");
+        if (close(fd) == -1) {
+            perror_msg("myunlink: close");
+        }
+        return -1;
+    }
+
     printf("Directory entry '%s' removed (unlinked).\n", argv[1]);
 
     n = read(fd, &byte, 1);
@@ -303,7 +318,15 @@ int cmd_myunlink(int argc, char *argv[])
         perror_msg("myunlink: close");
         return -1;
     }
-    printf("fd closed - inode resources released.\n");
+
+    if (st.st_nlink == 0) {
+        printf("fd closed - no directory links remain; inode is eligible for reclamation.\n");
+    } else if (st.st_nlink == 1) {
+        printf("fd closed - inode remains linked (1 link remains).\n");
+    } else {
+        printf("fd closed - inode remains linked (%llu links remain).\n",
+               (unsigned long long)st.st_nlink);
+    }
     return 0;
 }
 

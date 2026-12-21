@@ -26,6 +26,12 @@ if [ ! -x "$DRIVER" ]; then
     fi
 fi
 
+LSEEK_TEST="$TMPDIR_TEST/test_lseek"
+if ! gcc -Wall -Wextra -Wpedantic -Werror tests/test_lseek.c -o "$LSEEK_TEST"; then
+    echo "FAIL: Could not compile lseek test"
+    exit 1
+fi
+
 assert_ok() {
     local desc="$1"
     shift
@@ -106,7 +112,20 @@ assert_ok "T6.1 myunlink exits 0" test "$UNLINK_RC" -eq 0
 assert_ok "T6.2 myunlink removes directory entry" test ! -e "$UFILE"
 assert_ok "T6.3 myunlink confirms continued fd access" \
     bash -c "echo \"\$1\" | grep -qi 'inode still alive'" _ "$UNLINK_OUT"
-assert_fail "T6.4 myunlink fails on nonexistent file" "$DRIVER" myunlink "$TMPDIR_TEST/no_such_file"
+assert_ok "T6.4 final-link removal reports inode eligible for reclamation" \
+    bash -c "echo \"\$1\" | grep -q 'inode is eligible for reclamation'" _ "$UNLINK_OUT"
+
+HARDLINK_SRC="$TMPDIR_TEST/hardlink_source.txt"
+HARDLINK_ALIAS="$TMPDIR_TEST/hardlink_alias.txt"
+printf 'linked-data' > "$HARDLINK_SRC"
+ln "$HARDLINK_SRC" "$HARDLINK_ALIAS"
+HARDLINK_OUT=$("$DRIVER" myunlink "$HARDLINK_ALIAS" 2>&1)
+assert_ok "T6.5 unlinking one hard link preserves the inode" test -f "$HARDLINK_SRC"
+assert_ok "T6.6 remaining hard link is reported" \
+    bash -c "echo \"\$1\" | grep -q 'inode remains linked (1 link remains)'" _ "$HARDLINK_OUT"
+
+assert_ok "T6.7 lseek repositions an open descriptor after unlink" "$LSEEK_TEST"
+assert_fail "T6.8 myunlink fails on nonexistent file" "$DRIVER" myunlink "$TMPDIR_TEST/no_such_file"
 
 # --- T7: Unknown command ---
 assert_fail "T7.1 driver rejects unknown command" "$DRIVER" unknown_cmd
