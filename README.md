@@ -7,8 +7,8 @@ This university project uses C and Linux/POSIX interfaces to explore process exe
 - **Build and run** on Linux with GCC, the standard C library and POSIX development headers, and GNU Make. No third-party C library is required.
 - **Examples and tests** use Bash, a POSIX `sh`, Git for revision metadata, GNU coreutils (including `timeout`, `stat` and `truncate`), `grep`, `awk` and `cmp`. Run as a regular user.
 - **Temporary storage** must support hard links, symbolic links and Unix permissions. The unified suite and E3 compile and run programs under `/tmp`, so it must be writable and allow execution.
-- **E2 and E3 measurements** require Python 3.7+ and Git. Plotting is optional. Generating all plots requires Matplotlib 3.4 or later.
-- **E4** requires GNU Time at `/usr/bin/time` plus `xargs`. Allow about 1 GiB of free temporary space for E4.
+- **E1–E4 experiments** require Git for revision metadata and Python 3.7+ for E2/E3. Plotting is optional; generating the E2/E3 plots requires Matplotlib 3.4 or later.
+- **E4** is a Bash/GCC experiment and uses standard Linux utilities including `awk`, `grep`, `head`, `sort`, `stat`, `tail`, `wc` and `xargs`. It does not require GNU Time. Provide writable, executable temporary storage for its 20 MiB source and working copies.
 - **Optional** Valgrind enables extra memory checks in several standalone tests.
 
 ## Build and run
@@ -108,7 +108,7 @@ For focused checks, run `bash tests/test_parser.sh` or choose another script in 
 - Directory commands — `test_myls.sh`, `test_mydu.sh`, `test_directory_integration.sh`
 - Files and copying — `test_file_ops.sh`, `test_benchmark.sh`
 
-See the [suite guide](doc/unified_test_suite.md) for scenario details.
+See the [suite guide](doc/unified_test_suite.md) for scenario details. The committed acceptance record is [tests/results/final_suite_results.txt](tests/results/final_suite_results.txt).
 
 ## Benchmark
 
@@ -130,7 +130,7 @@ The interactive benchmark prepares the destination before timing. It times the c
 
 ## Reproducing experiments
 
-Use a fresh local clone of the current commit to protect recorded results. E2 and E3 require their output directories to be absent. Move the cloned evidence aside before running them. Run the following in Bash from the original repository root.
+Use a fresh local clone of the current commit to protect committed evidence. E2 and E3 require their output directories to be absent, so move those directories aside in the clone before running them. Run the following in Bash from the original repository root.
 
 ```bash
 work=$(mktemp -d)
@@ -150,10 +150,20 @@ git clone --quiet . "$work/repo" && (
 ```
 
 - **E1** compares both redirection orders three times each. `RESULTS_FILE` redirects the CSV away from `experiments/e1/results.csv`.
-- **E2** varies file count and directory depth. **E3** compares inode accounting with and without hard-link deduplication. Both compile a standalone `mydu` driver, generate fixtures and write CSVs, logs, environment details and plots under `$work/repo/experiments/results/e2/` and `e3/`. Omit the plot commands if Matplotlib is unavailable.
-- **E4** writes `e4-raw.csv`, `e4-means.csv` and `e4-environment.txt` under `$work/e4/`. Use a fresh destination each time. The current runner times the whole driver invocation with GNU Time, including startup, destination preparation, copying, closing and internal verification. It verifies again afterward. It does not call `fsync()`.
+- **E2** varies file count and directory depth. **E3** compares inode accounting with and without hard-link deduplication. Both compile a standalone `mydu` driver, generate fixtures and write CSVs, logs and environment details under `$work/repo/experiments/results/e2/` and `e3/`. The optional plot commands write PNGs in those same directories; omit them if Matplotlib is unavailable.
+- **E4** writes `e4-raw.csv`, `e4-means.csv` and `e4-environment.txt` under `$work/e4/`. The runner performs 30 measurements (ten configurations, three repetitions each), validates every row and output size, and verifies each copy both during the driver run and afterward. Its timed interval is inside `bench_copy()`: `CLOCK_MONOTONIC` measures real time and `getrusage(RUSAGE_SELF)` measures user/system CPU time. It includes the selected method's source/destination opens, transfer, and close operations; `fflush()` and `fclose()` are included for stdio methods. Destination preparation before the timer and both verification passes are excluded. The source is read once before each run to prime the page cache, and no `fsync()` is performed.
 
 Keep the generated directories for inspection or remove them after reviewing the results.
+
+### Committed evidence versus new runs
+
+The repository contains committed evidence that must not be overwritten by a rerun:
+
+- [experiments/e4-results/](experiments/e4-results/) contains the independently verified E4 run #4: 30 successful raw measurements, ten means rows, and the environment record.
+- [experiments/results/e2/](experiments/results/e2/) and [experiments/results/e3/](experiments/results/e3/) contain the committed E2/E3 CSVs, logs, environment records, analyses and plots.
+- [experiments/e1/results.csv](experiments/e1/results.csv) contains the committed E1 CSV.
+
+New E4 runs default to the replaceable `experiments/e4-runs/latest/` directory, or to the directory supplied as the first argument. New E2/E3 runs write to their fixed `experiments/results/e2/` and `e3/` directories, so run them in a clone after moving the committed directories aside as shown above. Generated outputs are measurements from the machine and run that produced them; they are not replacements for the committed evidence until reviewed and intentionally committed.
 
 ## Project structure and responsibilities
 
@@ -161,8 +171,8 @@ Keep the generated directories for inspection or remove them after reviewing the
 | --- | --- |
 | `Makefile`, `src/main.c` | Build rules and shell entry point |
 | `src/`, `include/` | C implementations and public headers |
-| `tests/` | Drivers, standalone scripts, unified cases in `suite/` and recorded results in `results/` |
-| `experiments/` | E1–E4 runners, plotting scripts and recorded evidence |
+| `tests/` | Drivers, standalone scripts, unified cases in `suite/` and committed results in `results/` |
+| `experiments/` | E1–E4 runners, plotting scripts, committed results and replaceable E4 runs |
 | `doc/` | Module designs, verification notes and report sections |
 
 | Team member | Module and review responsibility |
